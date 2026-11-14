@@ -37,5 +37,14 @@
     "email_templates": "Email Templates",
     "workflows": "Workflows",
     "api_keys": "API Keys",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "edit": "Edit",
+    "delete": "Delete",
+    "showing": "Showing",
+    "to": "to",
+    "of": "of",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page",
+    "deleting": "Deleting..."
 }

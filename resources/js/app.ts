@@ -1,6 +1,5 @@
 import "./init";
 import { setupPage } from "./misc/SetupPage";
-import { entityIndexPage } from "./entity/EntityIndexPage";
 import { entityCreatePage } from "./entity/EntityCreatePage";
 import { entityEditPage } from "./entity/EntityEditPage";
 import { collectionCreatePage } from "./collection/CollectionCreatePage";
@@ -21,7 +20,6 @@ import { settingsPage } from "./admin/SettingsPage";
 declare global {
   interface Window {
     setupPage: typeof setupPage;
-    entityIndexPage: typeof entityIndexPage;
     entityCreatePage: typeof entityCreatePage;
     entityEditPage: typeof entityEditPage;
     collectionCreatePage: typeof collectionCreatePage;
@@ -42,7 +40,6 @@ declare global {
 }
 
 window.setupPage = setupPage;
-window.entityIndexPage = entityIndexPage;
 window.entityCreatePage = entityCreatePage;
 window.entityEditPage = entityEditPage;
 window.collectionCreatePage = collectionCreatePage;
@@ -63,7 +60,6 @@ window.settingsPage = settingsPage;
 if (window.Alpine) {
   window.Alpine.data("appLayout", appLayout);
   window.Alpine.data("setupPage", setupPage);
-  window.Alpine.data("entityIndexPage", entityIndexPage);
   window.Alpine.data("entityCreatePage", entityCreatePage);
   window.Alpine.data("entityEditPage", entityEditPage);
   window.Alpine.data("collectionIndexPage", collectionIndexPage);

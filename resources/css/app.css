@@ -28,6 +28,10 @@
   @apply bg-primary-500 hover:bg-primary-600 disabled:bg-primary-300;
 }
 
+@utility btn-danger {
+  @apply bg-red-600 hover:bg-red-700 disabled:bg-red-300;
+}
+
 .EasyMDEContainer {
   @apply border border-gray-300 rounded-lg overflow-hidden flex flex-col;
 }

@@ -1,3 +1,5 @@
+mod entity_index_dto;
+
 pub mod entity_create_page;
 pub mod entity_edit_page;
 pub mod entity_index_page;

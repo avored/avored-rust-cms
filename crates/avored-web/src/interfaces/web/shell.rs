@@ -5,6 +5,15 @@ use leptos_meta::*;
 #[component]
 pub fn Shell() -> impl IntoView {
     // log::info!("Shell component mounted");
+    #[cfg(feature = "ssr")]
+    let vite_dev_server = std::env::var("VITE_DEV_SERVER").ok();
+    #[cfg(not(feature = "ssr"))]
+    let vite_dev_server: Option<String> = None;
+
+    let app_script_src = vite_dev_server
+        .as_ref()
+        .map(|url| format!("{url}/resources/js/app.ts"))
+        .unwrap_or_else(|| format!("/assets/js/app.js?v={}", chrono::Utc::now().timestamp()));
 
     view! {
         <!DOCTYPE html>
@@ -18,7 +27,10 @@ pub fn Shell() -> impl IntoView {
             </head>
             <body>
                 <WebApp/>
-                <script type="module" src={format!("/assets/js/app.js?v={}", chrono::Utc::now().timestamp())}></script>
+                {vite_dev_server.as_ref().map(|url| view! {
+                    <script type="module" src=format!("{url}/@vite/client")></script>
+                })}
+                <script type="module" src=app_script_src></script>
                 <script type="module">
                     {r#"import init, { hydrate } from '/public/pkg/avored-rust-cms.js';
                     await init('/public/pkg/avored-rust-cms.wasm').then(hydrate);
