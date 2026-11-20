@@ -1,36 +1,22 @@
+use crate::interfaces::web::protected_routes::AuthContext;
 use chrono::DateTime;
 use leptos::prelude::*;
 use rust_i18n::t;
-use crate::interfaces::web::protected_routes::AuthContext;
 
 #[cfg(target_arch = "wasm32")]
 use gloo_net::http::{Request, Response};
 
-#[cfg(target_arch = "wasm32")]
-use serde::Deserialize;
 use super::entity_index_dto::EntitySummary;
-
 #[cfg(target_arch = "wasm32")]
 use super::entity_index_dto::PaginatedEntitiesResponse;
+#[cfg(target_arch = "wasm32")]
+use super::entity_types::{ApiErrorResponse, parse_api_error};
 
 const PAGE_SIZE: u64 = 25;
 
-#[cfg(target_arch = "wasm32")]
-#[derive(Debug, Deserialize)]
-struct ApiErrorResponse {
-    message: Option<String>,
-}
-
-#[cfg(target_arch = "wasm32")]
-async fn request_error_message(response: Response, action: &str) -> String {
-    let status = response.status();
-    response
-        .json::<ApiErrorResponse>()
-        .await
-        .ok()
-        .and_then(|error| error.message)
-        .unwrap_or_else(|| format!("{action} failed (HTTP {status})"))
-}
+// ---------------------------------------------------------------------------
+// API requests
+// ---------------------------------------------------------------------------
 
 #[cfg(target_arch = "wasm32")]
 async fn fetch_entities(page: u64, token: &str) -> Result<PaginatedEntitiesResponse, String> {
@@ -40,16 +26,19 @@ async fn fetch_entities(page: u64, token: &str) -> Result<PaginatedEntitiesRespo
         .header("Authorization", &format!("Bearer {token}"))
         .send()
         .await
-        .map_err(|error| format!("Failed to load entities: {error}"))?;
+        .map_err(|e| format!("Failed to load entities: {e}"))?;
 
     if !response.ok() {
-        return Err(request_error_message(response, "Loading entities").await);
+        let status = response.status();
+        let body = response.json::<ApiErrorResponse>().await.ok();
+        let (msg, _) = parse_api_error(body, status, "Loading entities");
+        return Err(msg);
     }
 
     response
         .json::<PaginatedEntitiesResponse>()
         .await
-        .map_err(|error| format!("Failed to parse entities response: {error}"))
+        .map_err(|e| format!("Failed to parse entities response: {e}"))
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -60,14 +49,21 @@ async fn delete_entity(id: &str, token: &str) -> Result<(), String> {
         .header("Authorization", &format!("Bearer {token}"))
         .send()
         .await
-        .map_err(|error| format!("Failed to delete entity: {error}"))?;
+        .map_err(|e| format!("Failed to delete entity: {e}"))?;
 
     if !response.ok() {
-        return Err(request_error_message(response, "Deleting entity").await);
+        let status = response.status();
+        let body = response.json::<ApiErrorResponse>().await.ok();
+        let (msg, _) = parse_api_error(body, status, "Deleting entity");
+        return Err(msg);
     }
 
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// Spawn helpers (dual-target wrappers)
+// ---------------------------------------------------------------------------
 
 fn start_fetch_entities(
     page: u64,
@@ -76,18 +72,18 @@ fn start_fetch_entities(
     total: RwSignal<u64>,
     last_page: RwSignal<u64>,
     loading: RwSignal<bool>,
-    error_message: RwSignal<String>,
+    general_error: RwSignal<Option<String>>,
 ) {
     #[cfg(target_arch = "wasm32")]
     {
         if token.is_empty() {
-            error_message.set("Authentication is required to load entities.".to_string());
+            general_error.set(Some("Authentication is required to load entities.".to_string()));
             loading.set(false);
             return;
         }
 
         loading.set(true);
-        error_message.set(String::new());
+        general_error.set(None);
         leptos::task::spawn_local(async move {
             match fetch_entities(page, &token).await {
                 Ok(response) => {
@@ -95,22 +91,14 @@ fn start_fetch_entities(
                     total.set(response.pagination.total);
                     last_page.set(response.pagination.last_page);
                 }
-                Err(error) => error_message.set(error),
+                Err(error) => general_error.set(Some(error)),
             }
             loading.set(false);
         });
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = (
-        page,
-        token,
-        entities,
-        total,
-        last_page,
-        loading,
-        error_message,
-    );
+    let _ = (page, token, entities, total, last_page, loading, general_error);
 }
 
 fn start_delete_entity(
@@ -122,17 +110,17 @@ fn start_delete_entity(
     delete_modal_open: RwSignal<bool>,
     entity_to_delete: RwSignal<Option<EntitySummary>>,
     deleting: RwSignal<bool>,
-    error_message: RwSignal<String>,
+    general_error: RwSignal<Option<String>>,
 ) {
     #[cfg(target_arch = "wasm32")]
     {
         if token.is_empty() {
-            error_message.set("Authentication is required to delete entities.".to_string());
+            general_error.set(Some("Authentication is required to delete entities.".to_string()));
             return;
         }
 
         deleting.set(true);
-        error_message.set(String::new());
+        general_error.set(None);
         leptos::task::spawn_local(async move {
             match delete_entity(&id, &token).await {
                 Ok(()) => {
@@ -145,7 +133,7 @@ fn start_delete_entity(
                         page.update(|current_page| *current_page -= 1);
                     }
                 }
-                Err(error) => error_message.set(error),
+                Err(error) => general_error.set(Some(error)),
             }
             deleting.set(false);
         });
@@ -161,9 +149,13 @@ fn start_delete_entity(
         delete_modal_open,
         entity_to_delete,
         deleting,
-        error_message,
+        general_error,
     );
 }
+
+// ---------------------------------------------------------------------------
+// Utility
+// ---------------------------------------------------------------------------
 
 fn format_date(value: &str) -> String {
     if value.is_empty() {
@@ -175,6 +167,10 @@ fn format_date(value: &str) -> String {
         .unwrap_or_else(|_| value.to_string())
 }
 
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
 #[component]
 pub fn EntityIndexPage() -> impl IntoView {
     let auth_context = use_context::<AuthContext>().expect("AuthContext should be provided");
@@ -183,7 +179,8 @@ pub fn EntityIndexPage() -> impl IntoView {
     let page = RwSignal::new(1_u64);
     let last_page = RwSignal::new(1_u64);
     let loading = RwSignal::new(true);
-    let error_message = RwSignal::new(String::new());
+    // Consistent naming and type with the other pages
+    let general_error = RwSignal::new(Option::<String>::None);
     let delete_modal_open = RwSignal::new(false);
     let entity_to_delete = RwSignal::new(None::<EntitySummary>);
     let deleting = RwSignal::new(false);
@@ -197,7 +194,7 @@ pub fn EntityIndexPage() -> impl IntoView {
             total,
             last_page,
             loading,
-            error_message,
+            general_error,
         );
     });
 
@@ -220,12 +217,12 @@ pub fn EntityIndexPage() -> impl IntoView {
                 </div>
 
                 <Show
-                    when=move || !error_message.get().is_empty()
+                    when=move || general_error.get().is_some()
                     fallback=|| ()
                 >
                     <div class="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
                         <i data-feather="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i>
-                        <span>{move || error_message.get()}</span>
+                        <span>{move || general_error.get().unwrap_or_default()}</span>
                     </div>
                 </Show>
 
@@ -421,6 +418,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                     </Show>
                 </div>
 
+                // Delete confirmation modal
                 <Show when=move || delete_modal_open.get() fallback=|| ()>
                     <div
                         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4"
@@ -473,7 +471,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                                             delete_modal_open,
                                             entity_to_delete,
                                             deleting,
-                                            error_message,
+                                            general_error,
                                         );
                                     }
                                     disabled=move || deleting.get()

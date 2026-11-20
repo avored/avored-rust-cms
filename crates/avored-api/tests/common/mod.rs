@@ -3,9 +3,7 @@ use avored_api::{
     providers::avored_database_provider::AvoRedDatabaseProvider,
 };
 
-pub async fn seed_test_user(
-    provider: &AvoRedDatabaseProvider,
-) {
+pub async fn seed_test_user(provider: &AvoRedDatabaseProvider) {
     let (datastore, session) = &provider.db;
     let password = "secret"
         .to_string()

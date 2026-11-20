@@ -1,4 +1,6 @@
 mod entity_index_dto;
+mod entity_types;
+mod entity_utils;
 
 pub mod entity_create_page;
 pub mod entity_edit_page;

@@ -140,7 +140,10 @@ mod tests {
             user.id = "user-1".to_string();
             user.name = "Alice".to_string();
             user.email = "alice@example.com".to_string();
-            user.password = "password123".to_string().get_password_hash("test-salt").unwrap();
+            user.password = "password123"
+                .to_string()
+                .get_password_hash("test-salt")
+                .unwrap();
             user.created_at = Datetime::default();
             user.updated_at = Datetime::default();
             Self { user }
@@ -220,7 +223,9 @@ mod tests {
             )
             .await;
 
-        assert!(matches!(result, Err(crate::error::Error::Generic(message)) if message == "Name is required"));
+        assert!(
+            matches!(result, Err(crate::error::Error::Generic(message)) if message == "Name is required")
+        );
     }
 
     #[tokio::test]
@@ -239,6 +244,8 @@ mod tests {
             )
             .await;
 
-        assert!(matches!(result, Err(crate::error::Error::Generic(message)) if message == "New password and confirm password do not match"));
+        assert!(
+            matches!(result, Err(crate::error::Error::Generic(message)) if message == "New password and confirm password do not match")
+        );
     }
 }
