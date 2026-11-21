@@ -46,5 +46,18 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page",
-    "deleting": "Deleting..."
+    "deleting": "Deleting...",
+    "add_attribute": "Add attribute",
+    "edit_attribute": "Edit attribute",
+    "attribute_details_description": "Define the field details for this entity.",
+    "data_type": "Data type",
+    "field_type": "Field type",
+    "remove": "Remove",
+    "attributes": "Attributes",
+    "attributes_description": "Add the fields needed to describe this entity.",
+    "no_attributes_yet": "No attributes yet",
+    "no_attributes_description": "Start with the first field for this entity.",
+    "add_first_attribute": "Add your first attribute",
+    "attribute_required_fields": "Attribute name and identifier are required.",
+    "attribute_name_placeholder": "Attribute name"
 }

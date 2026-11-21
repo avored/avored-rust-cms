@@ -3,63 +3,12 @@ use chrono::DateTime;
 use leptos::prelude::*;
 use rust_i18n::t;
 
-#[cfg(target_arch = "wasm32")]
-use gloo_net::http::{Request, Response};
-
 use super::entity_index_dto::EntitySummary;
+
 #[cfg(target_arch = "wasm32")]
-use super::entity_index_dto::PaginatedEntitiesResponse;
-#[cfg(target_arch = "wasm32")]
-use super::entity_types::{ApiErrorResponse, parse_api_error};
+use crate::interfaces::web::api::EntityApiClient;
 
 const PAGE_SIZE: u64 = 25;
-
-// ---------------------------------------------------------------------------
-// API requests
-// ---------------------------------------------------------------------------
-
-#[cfg(target_arch = "wasm32")]
-async fn fetch_entities(page: u64, token: &str) -> Result<PaginatedEntitiesResponse, String> {
-    let url = format!("/api/v1/admin/entities?page={page}&per_page={PAGE_SIZE}");
-    let response = Request::get(&url)
-        .header("Accept", "application/json")
-        .header("Authorization", &format!("Bearer {token}"))
-        .send()
-        .await
-        .map_err(|e| format!("Failed to load entities: {e}"))?;
-
-    if !response.ok() {
-        let status = response.status();
-        let body = response.json::<ApiErrorResponse>().await.ok();
-        let (msg, _) = parse_api_error(body, status, "Loading entities");
-        return Err(msg);
-    }
-
-    response
-        .json::<PaginatedEntitiesResponse>()
-        .await
-        .map_err(|e| format!("Failed to parse entities response: {e}"))
-}
-
-#[cfg(target_arch = "wasm32")]
-async fn delete_entity(id: &str, token: &str) -> Result<(), String> {
-    let url = format!("/api/v1/admin/entities/{id}");
-    let response = Request::delete(&url)
-        .header("Accept", "application/json")
-        .header("Authorization", &format!("Bearer {token}"))
-        .send()
-        .await
-        .map_err(|e| format!("Failed to delete entity: {e}"))?;
-
-    if !response.ok() {
-        let status = response.status();
-        let body = response.json::<ApiErrorResponse>().await.ok();
-        let (msg, _) = parse_api_error(body, status, "Deleting entity");
-        return Err(msg);
-    }
-
-    Ok(())
-}
 
 // ---------------------------------------------------------------------------
 // Spawn helpers (dual-target wrappers)
@@ -77,7 +26,9 @@ fn start_fetch_entities(
     #[cfg(target_arch = "wasm32")]
     {
         if token.is_empty() {
-            general_error.set(Some("Authentication is required to load entities.".to_string()));
+            general_error.set(Some(
+                "Authentication is required to load entities.".to_string(),
+            ));
             loading.set(false);
             return;
         }
@@ -85,7 +36,7 @@ fn start_fetch_entities(
         loading.set(true);
         general_error.set(None);
         leptos::task::spawn_local(async move {
-            match fetch_entities(page, &token).await {
+            match EntityApiClient::fetch_entities(page, PAGE_SIZE, &token).await {
                 Ok(response) => {
                     entities.set(response.data);
                     total.set(response.pagination.total);
@@ -98,7 +49,15 @@ fn start_fetch_entities(
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = (page, token, entities, total, last_page, loading, general_error);
+    let _ = (
+        page,
+        token,
+        entities,
+        total,
+        last_page,
+        loading,
+        general_error,
+    );
 }
 
 fn start_delete_entity(
@@ -115,14 +74,16 @@ fn start_delete_entity(
     #[cfg(target_arch = "wasm32")]
     {
         if token.is_empty() {
-            general_error.set(Some("Authentication is required to delete entities.".to_string()));
+            general_error.set(Some(
+                "Authentication is required to delete entities.".to_string(),
+            ));
             return;
         }
 
         deleting.set(true);
         general_error.set(None);
         leptos::task::spawn_local(async move {
-            match delete_entity(&id, &token).await {
+            match EntityApiClient::delete_entity(&id, &token).await {
                 Ok(()) => {
                     entities.update(|items| items.retain(|entity| entity.id != id));
                     total.update(|count| *count = count.saturating_sub(1));
@@ -179,7 +140,6 @@ pub fn EntityIndexPage() -> impl IntoView {
     let page = RwSignal::new(1_u64);
     let last_page = RwSignal::new(1_u64);
     let loading = RwSignal::new(true);
-    // Consistent naming and type with the other pages
     let general_error = RwSignal::new(Option::<String>::None);
     let delete_modal_open = RwSignal::new(false);
     let entity_to_delete = RwSignal::new(None::<EntitySummary>);
