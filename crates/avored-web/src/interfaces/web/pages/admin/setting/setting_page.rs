@@ -23,17 +23,41 @@ struct GeneralSettings {
 }
 
 impl Default for GeneralSettings {
-    fn default() -> Self { Self { site_name: String::new(), logo_url: String::new(), support_email: String::new(), timezone: "UTC".into(), default_language: "en".into() } }
+    fn default() -> Self {
+        Self {
+            site_name: String::new(),
+            logo_url: String::new(),
+            support_email: String::new(),
+            timezone: "UTC".into(),
+            default_language: "en".into(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
-struct SeoSettings { meta_title: String, meta_description: String, og_image_url: String }
+struct SeoSettings {
+    meta_title: String,
+    meta_description: String,
+    og_image_url: String,
+}
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-struct EmailSettings { smtp_host: String, smtp_port: String, sender_name: String, default_reply_to: String }
+struct EmailSettings {
+    smtp_host: String,
+    smtp_port: String,
+    sender_name: String,
+    default_reply_to: String,
+}
 
 impl Default for EmailSettings {
-    fn default() -> Self { Self { smtp_host: String::new(), smtp_port: "587".into(), sender_name: String::new(), default_reply_to: String::new() } }
+    fn default() -> Self {
+        Self {
+            smtp_host: String::new(),
+            smtp_port: "587".into(),
+            sender_name: String::new(),
+            default_reply_to: String::new(),
+        }
+    }
 }
 
 #[component]
@@ -51,43 +75,85 @@ pub fn SettingPage() -> impl IntoView {
 
     #[cfg(target_arch = "wasm32")]
     {
-            let token = auth.auth_token.get_untracked();
-        if token.trim().is_empty() { error.set("Authentication is required to load settings.".into()); loading.set(false); }
-        else { leptos::task::spawn_local(async move {
-            match SettingsApiClient::fetch(&token).await {
-                Ok(settings) => { form.set(settings.clone()); original.set(settings); }
-                Err(message) => error.set(message),
-            }
+        let token = auth.auth_token.get_untracked();
+        if token.trim().is_empty() {
+            error.set("Authentication is required to load settings.".into());
             loading.set(false);
-        }); }
+        } else {
+            leptos::task::spawn_local(async move {
+                match SettingsApiClient::fetch(&token).await {
+                    Ok(settings) => {
+                        form.set(settings.clone());
+                        original.set(settings);
+                    }
+                    Err(message) => error.set(message),
+                }
+                loading.set(false);
+            });
+        }
     }
 
     let on_save = move |_: leptos::ev::MouseEvent| {
-        error.set(String::new()); success.set(String::new());
+        error.set(String::new());
+        success.set(String::new());
         let current = form.get();
-        if current.general.site_name.trim().is_empty() { active_tab.set("general".into()); error.set("Site name is required in General settings.".into()); return; }
-        if current.general.support_email.trim().is_empty() { active_tab.set("general".into()); error.set("Support email is required in General settings.".into()); return; }
+        if current.general.site_name.trim().is_empty() {
+            active_tab.set("general".into());
+            error.set("Site name is required in General settings.".into());
+            return;
+        }
+        if current.general.support_email.trim().is_empty() {
+            active_tab.set("general".into());
+            error.set("Support email is required in General settings.".into());
+            return;
+        }
         #[cfg(target_arch = "wasm32")]
         {
             let token = auth.auth_token.get_untracked();
-            if token.trim().is_empty() { error.set("Authentication is required to save settings.".into()); return; }
+            if token.trim().is_empty() {
+                error.set("Authentication is required to save settings.".into());
+                return;
+            }
             saving.set(true);
             leptos::task::spawn_local(async move {
                 match SettingsApiClient::update(&current, &token).await {
-                    Ok(updated) => { form.set(updated.clone()); original.set(updated); dirty.set(false); success.set("Settings saved successfully.".into()); }
+                    Ok(updated) => {
+                        form.set(updated.clone());
+                        original.set(updated);
+                        dirty.set(false);
+                        success.set("Settings saved successfully.".into());
+                    }
                     Err(message) => error.set(message),
                 }
                 saving.set(false);
             });
         }
     };
-    let on_discard = move |_: leptos::ev::MouseEvent| { form.set(original.get_untracked()); dirty.set(false); success.set("Changes discarded.".into()); };
-
-    let input = move |label: &'static str, id: &'static str, value: Signal<String>, update: Callback<String>, kind: &'static str, placeholder: &'static str| view! {
-        <div><label for=id class="block text-sm font-medium text-slate-700">{label}</label><input id=id type=kind prop:value=move || value.get() on:input=move |ev| { update.run(event_target_value(&ev)); } class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" placeholder=placeholder/></div>
+    let on_discard = move |_: leptos::ev::MouseEvent| {
+        form.set(original.get_untracked());
+        dirty.set(false);
+        success.set("Changes discarded.".into());
     };
 
-    let set_string = move |f: fn(&mut Settings) -> &mut String| { let form = form; let dirty = dirty; Callback::new(move |value| { form.update(|state| *f(state) = value); dirty.set(true); }) };
+    let input = move |label: &'static str,
+                      id: &'static str,
+                      value: Signal<String>,
+                      update: Callback<String>,
+                      kind: &'static str,
+                      placeholder: &'static str| {
+        view! {
+            <div><label for=id class="block text-sm font-medium text-slate-700">{label}</label><input id=id type=kind prop:value=move || value.get() on:input=move |ev| { update.run(event_target_value(&ev)); } class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" placeholder=placeholder/></div>
+        }
+    };
+
+    let set_string = move |f: fn(&mut Settings) -> &mut String| {
+        let form = form;
+        let dirty = dirty;
+        Callback::new(move |value| {
+            form.update(|state| *f(state) = value);
+            dirty.set(true);
+        })
+    };
     let site = Signal::derive(move || form.get().general.site_name);
     let logo = Signal::derive(move || form.get().general.logo_url);
     let support = Signal::derive(move || form.get().general.support_email);

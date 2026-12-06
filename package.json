@@ -6,6 +6,8 @@
   "scripts": {
     "vite": "vite",
     "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "verify": "./scripts/dev.sh verify",
     "leptos": "cargo leptos watch",
     "leptos:dev": "VITE_DEV_SERVER=http://127.0.0.1:5173 cargo leptos watch",
     "dev": "concurrently \"npm run vite\" \"npm run leptos:dev\"",
