@@ -2,7 +2,7 @@ use leptos::prelude::*;
 use leptos_meta::{provide_meta_context, Stylesheet, Title};
 
 use crate::interfaces::web::pages::admin::api_key::{
-    ApiKeyCreatePage, ApiKeyEditPage, ApiKeyIndexPage,
+    ApiKeyCreatePage, ApiKeyEditPage, ApiKeysPage,
 };
 use crate::interfaces::web::pages::admin::collections::{
     collection_create_page::CollectionCreatePage, collection_edit_page::CollectionEditPage,
@@ -61,7 +61,7 @@ pub fn WebApp() -> impl IntoView {
                         <Route path=path!("workflows") view=WorkflowIndexPage/>
                         <Route path=path!("workflows/create") view=WorkflowCreatePage/>
                         <Route path=path!("workflows/:id/edit") view=WorkflowEditPage/>
-                        <Route path=path!("api-keys") view=ApiKeyIndexPage/>
+                        <Route path=path!("api-keys") view=ApiKeysPage/>
                         <Route path=path!("api-keys/create") view=ApiKeyCreatePage/>
                         <Route path=path!("api-keys/:id/edit") view=ApiKeyEditPage/>
                         <Route path=path!("settings") view=SettingPage/>
