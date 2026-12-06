@@ -1,4 +1,6 @@
 #[cfg(target_arch = "wasm32")]
+pub mod admin_profile_api;
+#[cfg(target_arch = "wasm32")]
 pub mod email_template_api;
 #[cfg(target_arch = "wasm32")]
 pub mod entity_api;
@@ -7,6 +9,10 @@ pub mod settings_api;
 #[cfg(target_arch = "wasm32")]
 pub mod workflow_api;
 
+#[cfg(target_arch = "wasm32")]
+pub use admin_profile_api::{
+    AdminProfile, AdminProfileApiClient, ChangeAdminPassword, UpdateAdminProfile,
+};
 #[cfg(target_arch = "wasm32")]
 pub use email_template_api::EmailTemplateApiClient;
 #[cfg(target_arch = "wasm32")]

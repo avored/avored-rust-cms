@@ -7,7 +7,6 @@ import { apiKeyIndexPage } from "./api_key/ApiKeyIndexPage";
 import { apiKeyCreatePage } from "./api_key/ApiKeyCreatePage";
 import { apiKeyEditPage } from "./api_key/ApiKeyEditPage";
 import { appLayout } from "./layouts/AppLayout";
-import { adminProfilePage } from "./admin/AdminProfilePage";
 import { settingsPage } from "./admin/SettingsPage";
 
 declare global {
@@ -20,7 +19,6 @@ declare global {
     apiKeyCreatePage: typeof apiKeyCreatePage;
     apiKeyEditPage: typeof apiKeyEditPage;
     appLayout: typeof appLayout;
-    adminProfilePage: typeof adminProfilePage;
     settingsPage: typeof settingsPage;
   }
 }
@@ -33,7 +31,6 @@ window.apiKeyIndexPage = apiKeyIndexPage;
 window.apiKeyCreatePage = apiKeyCreatePage;
 window.apiKeyEditPage = apiKeyEditPage;
 window.appLayout = appLayout;
-window.adminProfilePage = adminProfilePage;
 window.settingsPage = settingsPage;
 
 if (window.Alpine) {
@@ -45,7 +42,6 @@ if (window.Alpine) {
   window.Alpine.data("apiKeyIndexPage", apiKeyIndexPage);
   window.Alpine.data("apiKeyCreatePage", apiKeyCreatePage);
   window.Alpine.data("apiKeyEditPage", apiKeyEditPage);
-  window.Alpine.data("adminProfilePage", adminProfilePage);
   window.Alpine.data("settingsPage", settingsPage);
 }
 
