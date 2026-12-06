@@ -5,7 +5,7 @@
 - **Frontend:** Leptos (Admin HTML rendering), Alpine.js (DOM manipulation), Tailwind CSS.
 - **Architecture:** DDD & Onion Architecture. Soft deletes preferred across models.
 - **Localization:** `rust-i18n` with locale files in `resources/locales`.
-- **Workflow Note:** Verification, tests, `cargo check`, and builds are handled manually by the user unless requested. When running checks or builds, always use `./scripts/dev.sh` (`verify`, `typecheck`, `js-build`, `check`, `build`, `run`) instead of verbose raw `cargo`/`npm`/`tsc` commands to save tokens.
+- **Workflow Note:** Verification, tests, `cargo check`, and builds are handled manually by the user unless requested. When running checks or builds, always use `./.github/dev.sh` (`verify`, `typecheck`, `js-build`, `check`, `build`, `run`) instead of verbose raw `cargo`/`npm`/`tsc` commands to save tokens.
 
 ## Rust Guidelines
 - **Safety & Quality:** Idiomatic Rust (RFC 430), borrow checker first, no `unsafe`. Pass `cargo clippy`.

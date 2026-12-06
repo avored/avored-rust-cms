@@ -12,7 +12,7 @@ VERBOSE=0
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/dev.sh [--verbose] <command> [args...]
+Usage: ./.github/dev.sh [--verbose] <command> [args...]
 
 Commands:
   typecheck               Run TypeScript type check (tsc --noEmit)
