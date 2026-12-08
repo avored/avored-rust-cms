@@ -1,24 +1,16 @@
 import "./init";
-import { collectionCreatePage } from "./collection/CollectionCreatePage";
-import { collectionEditPage } from "./collection/CollectionEditPage";
 import { appLayout } from "./layouts/AppLayout";
 
 declare global {
   interface Window {
-    collectionCreatePage: typeof collectionCreatePage;
-    collectionEditPage: typeof collectionEditPage;
     appLayout: typeof appLayout;
   }
 }
 
-window.collectionCreatePage = collectionCreatePage;
-window.collectionEditPage = collectionEditPage;
 window.appLayout = appLayout;
 
 if (window.Alpine) {
   window.Alpine.data("appLayout", appLayout);
-  window.Alpine.data("collectionCreatePage", collectionCreatePage);
-  window.Alpine.data("collectionEditPage", collectionEditPage);
 }
 
 const initApp = () => {
