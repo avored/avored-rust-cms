@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use crate::interfaces::web::pages::admin::entity::entity_index_dto::PaginatedEntitiesResponse;
 #[cfg(target_arch = "wasm32")]
 use crate::interfaces::web::pages::admin::entity::entity_types::{
-    parse_api_error, ApiErrorResponse, CreateEntityPayload, EntityDetailResponse,
+    parse_api_error, ApiErrorResponse, CreateEntityPayload, EntityDetailResponse, EntityOption,
     SaveIdentifierPayload, UpdateEntityPayload,
 };
 
@@ -184,5 +184,27 @@ impl EntityApiClient {
         }
 
         Ok(())
+    }
+
+    pub async fn fetch_entity_options(token: &str) -> Result<Vec<EntityOption>, String> {
+        let url = format!("/api/v1/admin/entities/options");
+        let response = Request::get(&url)
+            .header("Accept", "application/json")
+            .header("Authorization", &format!("Bearer {token}"))
+            .send()
+            .await
+            .map_err(|e| format!("Failed to load entity options: {e}"))?;
+
+        if !response.ok() {
+            let status = response.status();
+            let body = response.json::<ApiErrorResponse>().await.ok();
+            let (msg, _) = parse_api_error(body, status, "Loading entity options");
+            return Err(msg);
+        }
+
+        response
+            .json::<Vec<EntityOption>>()
+            .await
+            .map_err(|e| format!("Failed to parse entity options response: {e}"))
     }
 }

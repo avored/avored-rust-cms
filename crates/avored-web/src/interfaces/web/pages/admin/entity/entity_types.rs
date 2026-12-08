@@ -230,8 +230,7 @@ pub fn parse_api_error(
 // Entity detail response (used by EntityEditPage fetch)
 // ---------------------------------------------------------------------------
 
-#[cfg(target_arch = "wasm32")]
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct EntityAttributeResponse {
     pub id: String,
     pub name: String,
@@ -246,6 +245,16 @@ pub struct EntityDetailResponse {
     #[allow(dead_code)]
     pub id: String,
     pub name: String,
+    pub identifier: String,
+    #[serde(default)]
+    pub attributes: Vec<EntityAttributeResponse>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EntityOption {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
     pub identifier: String,
     #[serde(default)]
     pub attributes: Vec<EntityAttributeResponse>,

@@ -14,6 +14,9 @@ pub mod setup_api;
 pub mod workflow_api;
 
 #[cfg(target_arch = "wasm32")]
+pub mod collection_api;
+
+#[cfg(target_arch = "wasm32")]
 pub use admin_profile_api::{
     AdminProfile, AdminProfileApiClient, ChangeAdminPassword, UpdateAdminProfile,
 };
@@ -29,3 +32,6 @@ pub use settings_api::SettingsApiClient;
 pub use setup_api::{SetupApiClient, SetupApiError, SetupPayload};
 #[cfg(target_arch = "wasm32")]
 pub use workflow_api::WorkflowApiClient;
+
+#[cfg(target_arch = "wasm32")]
+pub use collection_api::CollectionApiClient;
