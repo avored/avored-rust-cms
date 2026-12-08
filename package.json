@@ -6,8 +6,11 @@
   "scripts": {
     "vite": "vite",
     "build": "vite build",
-    "leptos": "cargo leptos watch --project avored-rust-cms",
-    "dev": "concurrently \"npm run vite\" \"npm run leptos\"",
+    "typecheck": "tsc --noEmit",
+    "verify": "./.github/dev.sh verify",
+    "leptos": "cargo leptos watch",
+    "leptos:dev": "VITE_DEV_SERVER=http://127.0.0.1:5173 cargo leptos watch",
+    "dev": "concurrently \"npm run vite\" \"npm run leptos:dev\"",
     "test:e2e": "playwright test"
   },
   "author": "",
@@ -15,10 +18,6 @@
   "description": "",
   "devDependencies": {
     "@playwright/test": "^1.65.0",
-    "@tailwindcss/cli": "^4.3.3",
-    "@tailwindcss/postcss": "^4.3.3",
-    "@tailwindcss/typography": "^0.5.20",
-    "@tailwindcss/vite": "^4.3.3",
     "@types/alpinejs": "^3.17.0",
     "@types/alpinejs__focus": "^3.13.4",
     "@types/async-alpine": "^2.0.0",
@@ -27,7 +26,6 @@
     "async-alpine": "^2.0.3",
     "concurrently": "^10.0.6",
     "postcss": "^8.5.32",
-    "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.5"
   },

@@ -1,9 +1,182 @@
+use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
+use leptos_router::hooks::use_navigate;
+use std::collections::HashMap;
+use std::str::FromStr;
+
+use crate::interfaces::web::protected_routes::AuthContext;
+
+use super::components::WorkflowActionRow;
+use super::workflow_types::{WorkflowAction, WorkflowEvent};
+
+#[cfg(target_arch = "wasm32")]
+use super::workflow_types::{CreateWorkflowPayload, WorkflowTrigger};
+#[cfg(target_arch = "wasm32")]
+use crate::interfaces::web::api::WorkflowApiClient;
 
 #[component]
 pub fn WorkflowCreatePage() -> impl IntoView {
+    let auth_context = use_context::<AuthContext>().expect("AuthContext should be provided");
+    let navigate = use_navigate();
+
+    let name = RwSignal::new(String::new());
+    let trigger_entity_type = RwSignal::new(String::new());
+    let trigger_event = RwSignal::new(WorkflowEvent::Created);
+    let is_active = RwSignal::new(true);
+    let actions = RwSignal::new(vec![WorkflowAction::default_webhook()]);
+
+    let submitting = RwSignal::new(false);
+    let general_error = RwSignal::new(Option::<String>::None);
+    let field_errors = RwSignal::new(HashMap::<String, String>::new());
+
+    let add_action = move |_| {
+        actions.update(|list| {
+            list.push(WorkflowAction::default_webhook());
+        });
+    };
+
+    let remove_action = move |index: usize| {
+        actions.update(|list| {
+            if list.len() > 1 && index < list.len() {
+                list.remove(index);
+            }
+        });
+    };
+
+    let on_action_type_change = move |index: usize, new_type: String| {
+        actions.update(|list| {
+            if index < list.len() {
+                let current = &list[index];
+                if current.action_type() != new_type {
+                    if new_type == "email" {
+                        list[index] = WorkflowAction::default_email();
+                    } else {
+                        list[index] = WorkflowAction::default_webhook();
+                    }
+                }
+            }
+        });
+    };
+
+    let on_action_update = move |index: usize, updated: WorkflowAction| {
+        actions.update(|list| {
+            if index < list.len() {
+                list[index] = updated;
+            }
+        });
+    };
+
+    let on_submit_form = move |ev: SubmitEvent| {
+        ev.prevent_default();
+
+        let name_val = name.get().trim().to_string();
+        let entity_type_val = trigger_entity_type.get().trim().to_string();
+        let current_actions = actions.get();
+
+        let mut errors = HashMap::new();
+        if name_val.is_empty() {
+            errors.insert("name".to_string(), "Workflow name is required.".to_string());
+        }
+
+        if entity_type_val.is_empty() {
+            errors.insert(
+                "trigger.entity_type".to_string(),
+                "Trigger entity type is required.".to_string(),
+            );
+        }
+
+        if current_actions.is_empty() {
+            errors.insert(
+                "actions".to_string(),
+                "At least one action is required.".to_string(),
+            );
+        }
+
+        for (i, action) in current_actions.iter().enumerate() {
+            match action {
+                WorkflowAction::Webhook { url } => {
+                    if url.trim().is_empty() {
+                        errors.insert(
+                            format!("actions[{i}].url"),
+                            "Webhook URL is required.".to_string(),
+                        );
+                    }
+                }
+                WorkflowAction::Email {
+                    template_id,
+                    recipient,
+                } => {
+                    if template_id.trim().is_empty() {
+                        errors.insert(
+                            format!("actions[{i}].template_id"),
+                            "Template ID is required.".to_string(),
+                        );
+                    }
+                    if recipient.trim().is_empty() {
+                        errors.insert(
+                            format!("actions[{i}].recipient"),
+                            "Recipient is required.".to_string(),
+                        );
+                    }
+                }
+            }
+        }
+
+        if !errors.is_empty() {
+            field_errors.set(errors);
+            return;
+        }
+
+        field_errors.set(HashMap::new());
+        general_error.set(None);
+
+        let token = auth_context.auth_token.get();
+
+        #[cfg(target_arch = "wasm32")]
+        {
+            submitting.set(true);
+            let nav = navigate.clone();
+
+            let payload = CreateWorkflowPayload {
+                name: name_val,
+                trigger: WorkflowTrigger {
+                    entity_type: entity_type_val,
+                    event: trigger_event.get(),
+                },
+                is_active: is_active.get(),
+                actions: current_actions,
+            };
+
+            leptos::task::spawn_local(async move {
+                match WorkflowApiClient::create_workflow(&payload, &token).await {
+                    Ok(_) => {
+                        nav("/admin/workflows", Default::default());
+                    }
+                    Err((err_msg, err_fields)) => {
+                        general_error.set(Some(err_msg));
+                        field_errors.set(err_fields);
+                        submitting.set(false);
+                    }
+                }
+            });
+        }
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = (
+                &name_val,
+                &entity_type_val,
+                &trigger_event,
+                &is_active,
+                &current_actions,
+                &token,
+                &navigate,
+            );
+        }
+    };
+
     view! {
-        <div x-data="workflowFormPage()" x-init="init()" class="min-h-full bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+        <div class="min-h-full bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-5xl">
                 <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
@@ -16,14 +189,14 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                     </div>
                 </div>
 
-                <template x-if="errorMessage">
+                <Show when=move || general_error.get().is_some() fallback=|| ()>
                     <div class="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
                         <i data-feather="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i>
-                        <span x-text="errorMessage"></span>
+                        <span>{move || general_error.get().unwrap_or_default()}</span>
                     </div>
-                </template>
+                </Show>
 
-                <form x-on:submit.prevent="submit()" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <form on:submit=on_submit_form class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div class="grid gap-6 px-5 py-6 sm:px-8">
                         <div>
                             <label for="workflow-name" class="mb-2 block text-sm font-medium text-slate-700">"Name"</label>
@@ -31,16 +204,22 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                                 id="workflow-name"
                                 name="name"
                                 type="text"
-                                x-model="name"
-                                x-bind:class="fieldError('name') ? 'border-red-400 ring-2 ring-red-100 focus:border-red-500' : ''"
-                                x-bind:aria-invalid="fieldError('name') ? 'true' : 'false'"
+                                prop:value=move || name.get()
+                                on:input=move |ev| name.set(event_target_value(&ev))
+                                aria-invalid=move || if field_errors.get().contains_key("name") { "true" } else { "false" }
+                                class=move || {
+                                    if field_errors.get().contains_key("name") {
+                                        "w-full rounded-lg border border-red-400 ring-2 ring-red-100 focus:border-red-500 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400"
+                                    } else {
+                                        "w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                                    }
+                                }
                                 autocomplete="off"
-                                class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                                 placeholder="New lead notification"
                             />
-                            <template x-if="fieldError('name')">
-                                <p class="mt-2 text-xs font-medium text-red-600" x-text="fieldError('name')"></p>
-                            </template>
+                            {move || field_errors.get().get("name").cloned().map(|err| {
+                                view! { <p class="mt-2 text-xs font-medium text-red-600">{err}</p> }
+                            })}
                         </div>
 
                         <div class="grid gap-6 md:grid-cols-2">
@@ -50,16 +229,22 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                                     id="workflow-entity-type"
                                     name="trigger_entity_type"
                                     type="text"
-                                    x-model="triggerEntityType"
-                                    x-bind:class="fieldError('trigger.entity_type') ? 'border-red-400 ring-2 ring-red-100 focus:border-red-500' : ''"
-                                    x-bind:aria-invalid="fieldError('trigger.entity_type') ? 'true' : 'false'"
+                                    prop:value=move || trigger_entity_type.get()
+                                    on:input=move |ev| trigger_entity_type.set(event_target_value(&ev))
+                                    aria-invalid=move || if field_errors.get().contains_key("trigger.entity_type") { "true" } else { "false" }
+                                    class=move || {
+                                        if field_errors.get().contains_key("trigger.entity_type") {
+                                            "w-full rounded-lg border border-red-400 ring-2 ring-red-100 focus:border-red-500 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400"
+                                        } else {
+                                            "w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                                        }
+                                    }
                                     autocomplete="off"
-                                    class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                                     placeholder="contact"
                                 />
-                                <template x-if="fieldError('trigger.entity_type')">
-                                    <p class="mt-2 text-xs font-medium text-red-600" x-text="fieldError('trigger.entity_type')"></p>
-                                </template>
+                                {move || field_errors.get().get("trigger.entity_type").cloned().map(|err| {
+                                    view! { <p class="mt-2 text-xs font-medium text-red-600">{err}</p> }
+                                })}
                             </div>
 
                             <div>
@@ -67,16 +252,18 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                                 <select
                                     id="workflow-trigger-event"
                                     name="trigger_event"
-                                    x-model="triggerEvent"
-                                    x-bind:class="fieldError('trigger.event') ? 'border-red-400 ring-2 ring-red-100 focus:border-red-500' : ''"
+                                    prop:value=move || trigger_event.get().to_string()
+                                    on:change=move |ev| {
+                                        let val = event_target_value(&ev);
+                                        if let Ok(ev_type) = WorkflowEvent::from_str(&val) {
+                                            trigger_event.set(ev_type);
+                                        }
+                                    }
                                     class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
                                 >
                                     <option value="created">"Created"</option>
                                     <option value="updated">"Updated"</option>
                                 </select>
-                                <template x-if="fieldError('trigger.event')">
-                                    <p class="mt-2 text-xs font-medium text-red-600" x-text="fieldError('trigger.event')"></p>
-                                </template>
                             </div>
                         </div>
 
@@ -86,7 +273,12 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                                 <p class="text-xs text-slate-500">"Turn this rule on immediately after saving."</p>
                             </div>
                             <label class="relative inline-flex cursor-pointer items-center">
-                                <input type="checkbox" x-model="isActive" class="peer sr-only" />
+                                <input
+                                    type="checkbox"
+                                    prop:checked=move || is_active.get()
+                                    on:change=move |ev| is_active.set(event_target_checked(&ev))
+                                    class="peer sr-only"
+                                />
                                 <span class="h-6 w-11 rounded-full bg-slate-200 transition peer-checked:bg-primary-600"></span>
                                 <span class="absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
                             </label>
@@ -97,7 +289,7 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                                 <h2 class="text-lg font-semibold text-slate-900">"Actions"</h2>
                                 <button
                                     type="button"
-                                    x-on:click="addAction()"
+                                    on:click=add_action
                                     class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                                 >
                                     <i data-feather="plus" class="h-4 w-4"></i>
@@ -105,83 +297,22 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                                 </button>
                             </div>
 
-                            <template x-for="(action, index) in actions" x-bind:key="index">
-                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                                    <div class="mb-4 flex items-center justify-between gap-3">
-                                        <p class="text-sm font-medium text-slate-700">"Action " <span x-text="index + 1"></span></p>
-                                        <button
-                                            type="button"
-                                            x-show="actions.length > 1"
-                                            x-on:click="removeAction(index)"
-                                            class="inline-flex items-center gap-2 text-sm font-medium text-red-600 hover:text-red-700"
-                                        >
-                                            <i data-feather="trash-2" class="h-4 w-4"></i>
-                                            "Remove"
-                                        </button>
-                                    </div>
-
-                                    <div class="grid gap-4 md:grid-cols-2">
-                                        <div class="md:col-span-2">
-                                            <label class="mb-2 block text-sm font-medium text-slate-700">"Action type"</label>
-                                            <select x-model="action.type" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100">
-                                                <option value="webhook">"Webhook"</option>
-                                                <option value="email">"Email"</option>
-                                            </select>
-                                        </div>
-
-                                        <template x-if="action.type === 'webhook'">
-                                            <div class="md:col-span-2">
-                                                <label x-bind:for="`workflow-action-url-${index}`" class="mb-2 block text-sm font-medium text-slate-700">"Webhook URL"</label>
-                                                <input
-                                                    x-bind:id="`workflow-action-url-${index}`"
-                                                    type="url"
-                                                    x-model="action.url"
-                                                    x-bind:class="fieldError('actions[' + index + '].url') ? 'border-red-400 ring-2 ring-red-100 focus:border-red-500' : ''"
-                                                    class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-                                                    placeholder="https://example.com/webhook"
-                                                />
-                                                <template x-if="fieldError('actions[' + index + '].url')">
-                                                    <p class="mt-2 text-xs font-medium text-red-600" x-text="fieldError('actions[' + index + '].url')"></p>
-                                                </template>
-                                            </div>
-                                        </template>
-
-                                        <template x-if="action.type === 'email'">
-                                            <div class="md:col-span-2">
-                                                <label x-bind:for="`workflow-action-template-${index}`" class="mb-2 block text-sm font-medium text-slate-700">"Template ID"</label>
-                                                <input
-                                                    x-bind:id="`workflow-action-template-${index}`"
-                                                    type="text"
-                                                    x-model="action.template_id"
-                                                    x-bind:class="fieldError('actions[' + index + '].template_id') ? 'border-red-400 ring-2 ring-red-100 focus:border-red-500' : ''"
-                                                    class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-                                                    placeholder="welcome-email"
-                                                />
-                                                <template x-if="fieldError('actions[' + index + '].template_id')">
-                                                    <p class="mt-2 text-xs font-medium text-red-600" x-text="fieldError('actions[' + index + '].template_id')"></p>
-                                                </template>
-                                            </div>
-                                        </template>
-
-                                        <template x-if="action.type === 'email'">
-                                            <div class="md:col-span-2">
-                                                <label x-bind:for="`workflow-action-recipient-${index}`" class="mb-2 block text-sm font-medium text-slate-700">"Recipient"</label>
-                                                <input
-                                                    x-bind:id="`workflow-action-recipient-${index}`"
-                                                    type="email"
-                                                    x-model="action.recipient"
-                                                    x-bind:class="fieldError('actions[' + index + '].recipient') ? 'border-red-400 ring-2 ring-red-100 focus:border-red-500' : ''"
-                                                    class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
-                                                    placeholder="alerts@example.com"
-                                                />
-                                                <template x-if="fieldError('actions[' + index + '].recipient')">
-                                                    <p class="mt-2 text-xs font-medium text-red-600" x-text="fieldError('actions[' + index + '].recipient')"></p>
-                                                </template>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </div>
-                            </template>
+                            {move || {
+                                let total = Signal::derive(move || actions.get().len());
+                                actions.get().into_iter().enumerate().map(|(index, action)| {
+                                    view! {
+                                        <WorkflowActionRow
+                                            index=index
+                                            action=action
+                                            total_actions=total
+                                            field_errors=field_errors.into()
+                                            on_type_change=on_action_type_change
+                                            on_update=on_action_update
+                                            on_remove=remove_action
+                                        />
+                                    }
+                                }).collect_view()
+                            }}
                         </div>
                     </div>
 
@@ -191,12 +322,15 @@ pub fn WorkflowCreatePage() -> impl IntoView {
                         </a>
                         <button
                             type="submit"
-                            x-bind:disabled="submitting"
+                            disabled=move || submitting.get()
                             class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            <i data-feather="loader" class="h-4 w-4 animate-spin" x-show="submitting"></i>
-                            <span x-show="!submitting">"Create workflow"</span>
-                            <span x-show="submitting">"Creating..."</span>
+                            <Show when=move || !submitting.get() fallback=|| view! { <i data-feather="loader" class="h-4 w-4 animate-spin"></i> }>
+                                <span>"Create workflow"</span>
+                            </Show>
+                            <Show when=move || submitting.get() fallback=|| ()>
+                                <span>"Creating..."</span>
+                            </Show>
                         </button>
                     </div>
                 </form>

@@ -171,7 +171,10 @@ mod tests {
         assert!(plain_secret.starts_with("avr_"));
         assert_eq!(model.name, "Billing API");
         assert_eq!(model.created_by, "admin");
-        assert_eq!(model.key_prefix, plain_secret.chars().take(8).collect::<String>());
+        assert_eq!(
+            model.key_prefix,
+            plain_secret.chars().take(8).collect::<String>()
+        );
         assert!(!model.key_hash.is_empty());
     }
 }

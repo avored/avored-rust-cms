@@ -1,11 +1,15 @@
 import { defineConfig } from "vite";
-import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  plugins: [
-    tailwindcss(),
-  ],
   publicDir: false,
+  server: {
+    host: "127.0.0.1",
+    port: 5173,
+    strictPort: true,
+    cors: {
+      origin: ["http://127.0.0.1:3000", "http://localhost:3000"],
+    },
+  },
   build: {
     outDir: "assets",
     emptyOutDir: false, // Keep other files in assets like images
