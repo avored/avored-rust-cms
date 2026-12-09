@@ -91,6 +91,8 @@ pub fn EntityEditPage() -> impl IntoView {
                                 identifier: a.identifier,
                                 data_type: a.data_type,
                                 field_type: a.field_type,
+                                is_required: a.is_required,
+                                config: a.config,
                                 is_new: false,
                             })
                             .collect();
@@ -146,6 +148,8 @@ pub fn EntityEditPage() -> impl IntoView {
                     item.identifier = draft.identifier;
                     item.data_type = draft.data_type;
                     item.field_type = draft.field_type;
+                    item.is_required = draft.is_required;
+                    item.config = draft.config;
                 }
             });
         } else {
@@ -203,10 +207,13 @@ pub fn EntityEditPage() -> impl IntoView {
                 .get()
                 .into_iter()
                 .map(|a| UpdateEntityAttributeItem {
+                    id: if a.is_new { None } else { Some(a.id) },
                     name: a.name,
                     identifier: a.identifier,
                     data_type: a.data_type,
                     field_type: a.field_type,
+                    is_required: a.is_required,
+                    config: a.config,
                     is_new: a.is_new,
                 })
                 .collect();

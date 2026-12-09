@@ -392,6 +392,8 @@ impl EntityRepository for EntityRepositoryImpl {
                     identifier=$identifier,
                     data_type=$data_type,
                     field_type=$field_type, 
+                    is_required=$is_required,
+                    config=$config,
                     created_at=time::now(), 
                     created_by=$created_by, 
                     updated_at=time::now(), 
@@ -421,6 +423,14 @@ impl EntityRepository for EntityRepositoryImpl {
                 "field_type".into(),
                 Value::String(storable_attribute.field_type),
             ),
+            (
+                "is_required".into(),
+                Value::Bool(storable_attribute.is_required),
+            ),
+            (
+                "config".into(),
+                serde_json_to_surreal_value(storable_attribute.config),
+            ),
             ("created_by".into(), Value::String(logged_in_user.clone())),
             ("updated_by".into(), Value::String(logged_in_user)),
         ]
@@ -441,12 +451,13 @@ impl EntityRepository for EntityRepositoryImpl {
     async fn update_attribute(
         &self,
         attribute: UpdatableEntityAttribute,
+        entity_id: String,
         logged_in_user: String,
     ) -> Result<AttributeModel> {
         let (datastore, database_session) = &self.database_provider.db;
 
         let sql = format!(
-            "SELECT * FROM {} WHERE id = $id AND deleted_at = NONE;",
+            "UPDATE {} SET name=$name, identifier=$identifier, data_type=$data_type, field_type=$field_type, is_required=$is_required, config=$config, updated_at=time::now(), updated_by=$updated_by WHERE id=$id AND entity_id=$entity_id AND deleted_at=NONE;",
             ATTRIBUTES_TABLE_NAME
         );
         let attribute_id = match attribute.id {
@@ -455,7 +466,15 @@ impl EntityRepository for EntityRepositoryImpl {
         };
 
         let data: BTreeMap<String, Value> = [
-            ("id".into(), Value::String(attribute_id)),
+            (
+                "id".into(),
+                Value::RecordId(surrealdb::types::RecordId {
+                    table: ATTRIBUTES_TABLE_NAME.into(),
+                    key: surrealdb::types::RecordIdKey::String(
+                        attribute_id.trim_start_matches("attributes:").to_string(),
+                    ),
+                }),
+            ),
             ("name".into(), Value::String(attribute.name.clone())),
             (
                 "identifier".into(),
@@ -468,6 +487,20 @@ impl EntityRepository for EntityRepositoryImpl {
             (
                 "field_type".into(),
                 Value::String(attribute.field_type.clone()),
+            ),
+            ("is_required".into(), Value::Bool(attribute.is_required)),
+            (
+                "config".into(),
+                serde_json_to_surreal_value(attribute.config.clone()),
+            ),
+            (
+                "entity_id".into(),
+                Value::RecordId(surrealdb::types::RecordId {
+                    table: ENTITIES_TABLE_NAME.into(),
+                    key: surrealdb::types::RecordIdKey::String(
+                        entity_id.trim_start_matches("entities:").to_string(),
+                    ),
+                }),
             ),
             ("updated_by".into(), Value::String(logged_in_user.clone())),
         ]

@@ -2,6 +2,10 @@ use crate::{core::domain::entities::AttributeModel, error::Result};
 use serde::{Deserialize, Serialize};
 use surrealdb::types::Datetime;
 
+fn default_config() -> serde_json::Value {
+    serde_json::Value::Object(serde_json::Map::new())
+}
+
 #[cfg(feature = "ssr")]
 use crate::core::domain::extensions::object_extension::ObjectExtension;
 
@@ -25,6 +29,10 @@ pub struct StorableEntityAttribute {
     pub identifier: String,
     pub data_type: String,
     pub field_type: String,
+    #[serde(default)]
+    pub is_required: bool,
+    #[serde(default = "default_config")]
+    pub config: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -42,6 +50,10 @@ pub struct UpdatableEntityAttribute {
     pub identifier: String,
     pub data_type: String,
     pub field_type: String,
+    #[serde(default)]
+    pub is_required: bool,
+    #[serde(default = "default_config")]
+    pub config: serde_json::Value,
     pub is_new: bool,
 }
 

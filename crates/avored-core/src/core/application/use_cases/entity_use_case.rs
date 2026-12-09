@@ -10,6 +10,68 @@ use crate::core::domain::entities::{AttributeModel, EntityModel, StorableEntity}
 use crate::core::domain::repositories::EntityRepository;
 use crate::error::{Error, Result};
 
+fn required_value_missing(value: Option<&serde_json::Value>) -> bool {
+    match value {
+        None | Some(serde_json::Value::Null) => true,
+        Some(serde_json::Value::String(value)) => value.trim().is_empty(),
+        Some(_) => false,
+    }
+}
+
+fn required_field_errors(
+    entity: &EntityModel,
+    attributes: &serde_json::Map<String, serde_json::Value>,
+    require_all: bool,
+) -> Vec<crate::core::domain::entities::error_message::ErrorMessageResponse> {
+    entity
+        .attributes
+        .iter()
+        .filter(|field| field.is_required)
+        .filter(|field| require_all || attributes.contains_key(&field.identifier))
+        .filter(|field| required_value_missing(attributes.get(&field.identifier)))
+        .map(
+            |field| crate::core::domain::entities::error_message::ErrorMessageResponse {
+                key: field.identifier.clone(),
+                message: format!("Attribute '{}' is required", field.identifier),
+            },
+        )
+        .collect()
+}
+
+fn field_value_matches_definition(
+    field: &AttributeModel,
+    value: &serde_json::Value,
+    allow_null: bool,
+) -> bool {
+    if value.is_null() {
+        return allow_null;
+    }
+
+    let matches_type = match field.data_type.as_str() {
+        "string" | "date" => value.is_string(),
+        "integer" => value.is_i64() || value.is_u64(),
+        "boolean" => value.is_boolean(),
+        "json" => value.is_object() || value.is_array(),
+        _ => true,
+    };
+    if !matches_type {
+        return false;
+    }
+
+    if field.field_type == "select" {
+        if let Some(options_value) = field.config.get("options") {
+            let Some(options) = options_value.as_array() else {
+                return false;
+            };
+            return value
+                .as_str()
+                .is_some_and(|value| options.iter().any(|option| option.as_str() == Some(value)));
+        }
+    }
+
+    true
+}
+
 #[derive(Clone)]
 pub struct EntityUseCase<R>
 where
@@ -60,7 +122,66 @@ where
         Ok((entities, modal_count.total))
     }
 
-    pub async fn update(&self, id: &str, updatable_entity: UpdatableEntity) -> Result<EntityModel> {
+    pub async fn update(
+        &self,
+        id: &str,
+        mut updatable_entity: UpdatableEntity,
+    ) -> Result<EntityModel> {
+        let current_entity = self.repository.find_by_id(id).await?;
+        for attribute in &mut updatable_entity.attributes {
+            if !attribute.is_new && attribute.id.is_none() {
+                attribute.id = current_entity
+                    .attributes
+                    .iter()
+                    .find(|current| current.identifier == attribute.identifier)
+                    .map(|current| current.id.clone());
+            }
+        }
+
+        let mut unchanged_identifiers: std::collections::HashMap<String, String> = current_entity
+            .attributes
+            .iter()
+            .map(|attribute| (attribute.id.clone(), attribute.identifier.clone()))
+            .collect();
+        let mut errors = Vec::new();
+
+        for (index, attribute) in updatable_entity.attributes.iter().enumerate() {
+            if !attribute.is_new {
+                match attribute.id.as_ref() {
+                    Some(attribute_id) if unchanged_identifiers.remove(attribute_id).is_some() => {}
+                    _ => errors.push(
+                        crate::core::domain::entities::error_message::ErrorMessageResponse {
+                            key: format!("attributes[{index}].id"),
+                            message: "Field definition does not belong to this entity".to_string(),
+                        },
+                    ),
+                }
+            }
+        }
+
+        let mut identifiers: std::collections::HashSet<String> =
+            unchanged_identifiers.into_values().collect();
+        for (index, attribute) in updatable_entity.attributes.iter().enumerate() {
+            if !identifiers.insert(attribute.identifier.clone()) {
+                errors.push(
+                    crate::core::domain::entities::error_message::ErrorMessageResponse {
+                        key: format!("attributes[{index}].identifier"),
+                        message: "Field names must be unique within an entity".to_string(),
+                    },
+                );
+            }
+        }
+
+        if !errors.is_empty() {
+            return Err(Error::BadRequest(
+                crate::core::domain::entities::error_message::ApiErrorResponse {
+                    status: false,
+                    errors,
+                    request_id: None,
+                },
+            ));
+        }
+
         let mut updated = self.repository.update(id, updatable_entity.clone()).await?;
         let logged_in_user = updatable_entity.logged_in_user_email.clone();
 
@@ -71,6 +192,8 @@ where
                     identifier: attribute.identifier,
                     data_type: attribute.data_type,
                     field_type: attribute.field_type,
+                    is_required: attribute.is_required,
+                    config: attribute.config,
                 };
                 self.repository
                     .create_attribute(
@@ -81,7 +204,7 @@ where
                     .await?
             } else {
                 self.repository
-                    .update_attribute(attribute, logged_in_user.clone())
+                    .update_attribute(attribute, id.to_string(), logged_in_user.clone())
                     .await?
             };
 
@@ -168,6 +291,16 @@ where
         logged_in_user: &str,
     ) -> Result<serde_json::Value> {
         let entity = self.repository.find_by_id(entity_id).await?;
+        let errors = required_field_errors(&entity, &record, true);
+        if !errors.is_empty() {
+            return Err(Error::BadRequest(
+                crate::core::domain::entities::error_message::ApiErrorResponse {
+                    status: false,
+                    errors,
+                    request_id: None,
+                },
+            ));
+        }
 
         fn strip_nulls(value: serde_json::Value) -> serde_json::Value {
             match value {
@@ -228,6 +361,16 @@ where
         logged_in_user: &str,
     ) -> Result<serde_json::Value> {
         let entity = self.repository.find_by_id(entity_id).await?;
+        let errors = required_field_errors(&entity, &record, false);
+        if !errors.is_empty() {
+            return Err(Error::BadRequest(
+                crate::core::domain::entities::error_message::ApiErrorResponse {
+                    status: false,
+                    errors,
+                    request_id: None,
+                },
+            ));
+        }
 
         fn strip_nulls(value: serde_json::Value) -> serde_json::Value {
             match value {
@@ -338,24 +481,21 @@ where
         let entity = self.repository.find_by_identifier(entity_type).await?;
 
         // Validate attribute names and types against entity schema
-        let mut errors = Vec::new();
+        let mut errors = required_field_errors(&entity, &attributes, true);
         for (key, val) in &attributes {
             if let Some(attr_def) = entity.attributes.iter().find(|a| a.identifier == *key) {
-                let is_valid_type = match attr_def.data_type.as_str() {
-                    "string" => val.is_string(),
-                    "integer" => val.is_i64() || val.is_u64(),
-                    "boolean" => val.is_boolean(),
-                    "date" => val.is_string(), // date represented as ISO string
-                    "json" => val.is_object() || val.is_array(),
-                    _ => true,
-                };
+                if attr_def.is_required && required_value_missing(Some(val)) {
+                    continue;
+                }
+                let is_valid_type =
+                    field_value_matches_definition(attr_def, val, !attr_def.is_required);
                 if !is_valid_type {
                     errors.push(
                         crate::core::domain::entities::error_message::ErrorMessageResponse {
                             key: key.clone(),
                             message: format!(
-                                "Attribute '{}' expects type '{}'",
-                                key, attr_def.data_type
+                                "Attribute '{}' does not match its field definition",
+                                key
                             ),
                         },
                     );
@@ -407,21 +547,24 @@ where
         let mut errors = Vec::new();
         for (key, val) in &attributes {
             if let Some(attr_def) = entity.attributes.iter().find(|a| a.identifier == *key) {
-                let is_valid_type = match attr_def.data_type.as_str() {
-                    "string" => val.is_string() || val.is_null(),
-                    "integer" => val.is_i64() || val.is_u64() || val.is_null(),
-                    "boolean" => val.is_boolean() || val.is_null(),
-                    "date" => val.is_string() || val.is_null(),
-                    "json" => val.is_object() || val.is_array() || val.is_null(),
-                    _ => true,
-                };
+                if attr_def.is_required && required_value_missing(Some(val)) {
+                    errors.push(
+                        crate::core::domain::entities::error_message::ErrorMessageResponse {
+                            key: key.clone(),
+                            message: format!("Attribute '{}' is required", key),
+                        },
+                    );
+                    continue;
+                }
+                let is_valid_type =
+                    field_value_matches_definition(attr_def, val, !attr_def.is_required);
                 if !is_valid_type {
                     errors.push(
                         crate::core::domain::entities::error_message::ErrorMessageResponse {
                             key: key.clone(),
                             message: format!(
-                                "Attribute '{}' expects type '{}'",
-                                key, attr_def.data_type
+                                "Attribute '{}' does not match its field definition",
+                                key
                             ),
                         },
                     );

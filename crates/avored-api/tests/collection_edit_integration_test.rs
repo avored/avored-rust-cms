@@ -23,6 +23,8 @@ async fn test_collection_record_fetch_and_update_round_trip() {
                 identifier: "title".to_string(),
                 data_type: "string".to_string(),
                 field_type: "text".to_string(),
+                is_required: false,
+                config: serde_json::json!({}),
             }],
         })
         .await

@@ -19,6 +19,7 @@ where
     let field_type_str = attribute.field_type.to_string();
     let identifier = attribute.identifier;
     let data_type_str = attribute.data_type.to_string();
+    let is_required = attribute.is_required;
 
     view! {
         <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -28,6 +29,11 @@ where
                     <span class="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">
                         {field_type_str}
                     </span>
+                    <Show when=move || is_required fallback=|| ()>
+                        <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                            {t!("required_field")}
+                        </span>
+                    </Show>
                 </div>
                 <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span class="rounded bg-slate-100 px-2 py-1 font-mono">{identifier}</span>

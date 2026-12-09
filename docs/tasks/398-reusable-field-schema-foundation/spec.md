@@ -35,11 +35,15 @@ Extend the existing entity attribute definitions into reusable, validated field 
 - `crates/avored-web/src/interfaces/web/pages/admin/entity/components/attribute_modal.rs`
 - `crates/avored-web/src/interfaces/web/pages/admin/entity/entity_create_page.rs`
 - `crates/avored-web/src/interfaces/web/pages/admin/entity/entity_edit_page.rs`
+- `crates/avored-web/src/interfaces/web/components/collection_record_fields.rs`
+- `resources/locales/en.json`
+- `resources/locales/fr.json`
 
 ## Validation commands
 
 - `./.github/dev.sh check api`
-- Run the focused entity schema integration test with the project’s Cargo test runner.
+- `cargo test -p avored-core core::application::dtos::entity_dto::tests`
+- `cargo test -p avored-api --test entity_schema_integration_test`
 - `./.github/dev.sh verify --skip-js`
 
 ## Assumptions

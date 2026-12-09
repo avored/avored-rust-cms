@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use rust_i18n::t;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -71,15 +72,46 @@ pub fn CollectionRecordFields(
                     let name = attribute.name.clone();
                     let field_type = attribute.field_type;
                     let data_type = attribute.data_type;
+                    let is_required = attribute.is_required;
+                    let options: Vec<String> = attribute
+                        .config
+                        .get("options")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect();
                     let field_id = format!("field-{identifier}");
                     let is_wide = field_type == FieldType::Textarea;
 
-                    let input = if field_type == FieldType::Textarea {
+                    let input = if field_type == FieldType::Select && !options.is_empty() {
+                        let value_identifier = identifier.clone();
+                        let event_identifier = identifier.clone();
+                        view! {
+                            <select
+                                id=field_id.clone()
+                                required=is_required
+                                prop:value=move || field_value(form_data, &value_identifier)
+                                on:change=move |event| {
+                                    update_text_value(form_data, event_identifier.clone(), event);
+                                }
+                                class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                            >
+                                <option value="" disabled=is_required>{t!("select_option_placeholder")}</option>
+                                {options.into_iter().map(|option| view! {
+                                    <option value=option.clone()>{option.clone()}</option>
+                                }).collect_view()}
+                            </select>
+                        }
+                        .into_any()
+                    } else if field_type == FieldType::Textarea {
                         let value_identifier = identifier.clone();
                         let event_identifier = identifier.clone();
                         view! {
                             <textarea
                                 id=field_id.clone()
+                                required=is_required
                                 prop:value=move || field_value(form_data, &value_identifier)
                                 on:input=move |event| {
                                     update_text_value(form_data, event_identifier.clone(), event);
@@ -128,6 +160,7 @@ pub fn CollectionRecordFields(
                             <input
                                 id=field_id.clone()
                                 type="number"
+                                required=is_required
                                 prop:value=move || field_value(form_data, &value_identifier)
                                 on:input=move |event| {
                                     update_number_value(
@@ -148,6 +181,7 @@ pub fn CollectionRecordFields(
                             <input
                                 id=field_id.clone()
                                 type="date"
+                                required=is_required
                                 prop:value=move || field_value(form_data, &value_identifier)
                                 on:input=move |event| {
                                     update_text_value(form_data, event_identifier.clone(), event);
@@ -163,6 +197,7 @@ pub fn CollectionRecordFields(
                             <input
                                 id=field_id.clone()
                                 type="text"
+                                required=is_required
                                 prop:value=move || field_value(form_data, &value_identifier)
                                 on:input=move |event| {
                                     update_text_value(form_data, event_identifier.clone(), event);
