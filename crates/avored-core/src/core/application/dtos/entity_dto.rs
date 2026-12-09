@@ -11,7 +11,110 @@ use crate::core::domain::repositories::EntityRepository;
 use crate::error::Result;
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use surrealdb::types::Datetime;
+
+fn default_config() -> serde_json::Value {
+    serde_json::Value::Object(serde_json::Map::new())
+}
+
+struct FieldDefinitionInput<'a> {
+    name: &'a str,
+    identifier: &'a str,
+    data_type: &'a str,
+    field_type: &'a str,
+    config: &'a serde_json::Value,
+}
+
+fn validate_field_definitions<'a>(
+    definitions: impl IntoIterator<Item = FieldDefinitionInput<'a>>,
+) -> Vec<ErrorMessageResponse> {
+    let mut errors = Vec::new();
+    let mut identifiers = HashSet::new();
+
+    for (index, definition) in definitions.into_iter().enumerate() {
+        let name_key = format!("attributes[{index}].name");
+        let identifier_key = format!("attributes[{index}].identifier");
+        if definition.name.trim().is_empty() {
+            errors.push(ErrorMessageResponse {
+                key: name_key,
+                message: "Field label is required".to_string(),
+            });
+        }
+
+        let mut identifier_chars = definition.identifier.chars();
+        let valid_identifier = identifier_chars
+            .next()
+            .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+            && identifier_chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_');
+        let reserved_identifier = matches!(
+            definition.identifier,
+            "id" | "created_at"
+                | "created_by"
+                | "updated_at"
+                | "updated_by"
+                | "deleted_at"
+                | "deleted_by"
+        );
+        if !valid_identifier || reserved_identifier {
+            errors.push(ErrorMessageResponse {
+                key: identifier_key.clone(),
+                message: "Field name must be a valid identifier and cannot be reserved".to_string(),
+            });
+        } else if !identifiers.insert(definition.identifier) {
+            errors.push(ErrorMessageResponse {
+                key: identifier_key,
+                message: "Field names must be unique within an entity".to_string(),
+            });
+        }
+
+        let compatible = matches!(
+            (definition.data_type, definition.field_type),
+            ("string", "text" | "textarea" | "select")
+                | ("integer", "number")
+                | ("boolean", "checkbox")
+                | ("date", "date")
+                | ("json", "textarea")
+        );
+        if !compatible {
+            errors.push(ErrorMessageResponse {
+                key: format!("attributes[{index}].data_type"),
+                message: "Field type is not compatible with the selected data type".to_string(),
+            });
+        }
+
+        let Some(config) = definition.config.as_object() else {
+            errors.push(ErrorMessageResponse {
+                key: format!("attributes[{index}].config"),
+                message: "Field configuration must be a JSON object".to_string(),
+            });
+            continue;
+        };
+
+        if let Some(options) = config.get("options") {
+            let valid_options = definition.field_type == "select"
+                && options.as_array().is_some_and(|options| {
+                    let mut values = HashSet::new();
+                    !options.is_empty()
+                        && options.iter().all(|option| {
+                            option.as_str().is_some_and(|value| {
+                                !value.trim().is_empty() && values.insert(value)
+                            })
+                        })
+                });
+            if !valid_options {
+                errors.push(ErrorMessageResponse {
+                    key: format!("attributes[{index}].config.options"),
+                    message:
+                        "Select options must be a non-empty array of unique, non-empty strings"
+                            .to_string(),
+                });
+            }
+        }
+    }
+
+    errors
+}
 
 /*  #region Paginate Command */
 
@@ -31,6 +134,10 @@ pub struct CreateAttributeCommand {
     pub identifier: String,
     pub data_type: String,
     pub field_type: String,
+    #[serde(default)]
+    pub is_required: bool,
+    #[serde(default = "default_config")]
+    pub config: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -105,6 +212,19 @@ impl CreateEntityCommand {
             valid = false;
         }
 
+        let attribute_errors =
+            validate_field_definitions(self.attributes.iter().map(|attribute| {
+                FieldDefinitionInput {
+                    name: &attribute.name,
+                    identifier: &attribute.identifier,
+                    data_type: &attribute.data_type,
+                    field_type: &attribute.field_type,
+                    config: &attribute.config,
+                }
+            }));
+        valid &= attribute_errors.is_empty();
+        errors.extend(attribute_errors);
+
         if !valid {
             return Err(crate::error::Error::BadRequest(ApiErrorResponse {
                 status: false,
@@ -124,6 +244,8 @@ impl CreateAttributeCommand {
             identifier: self.identifier.clone(),
             data_type: self.data_type.clone(),
             field_type: self.field_type.clone(),
+            is_required: self.is_required,
+            config: self.config.clone(),
         }
     }
 }
@@ -139,12 +261,17 @@ pub struct UpdatableAttributeCommand {
     pub identifier: String,
     pub data_type: String,
     pub field_type: String,
+    #[serde(default)]
+    pub is_required: bool,
+    #[serde(default = "default_config")]
+    pub config: serde_json::Value,
     pub is_new: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct UpdateEntityCommand {
     pub name: String,
+    #[serde(default)]
     pub identifier: String,
     pub attributes: Vec<UpdatableAttributeCommand>,
 }
@@ -161,7 +288,7 @@ impl UpdateEntityCommand {
     pub async fn validate(
         &self,
         locale: &str,
-        entity_usecase: &EntityUseCase<impl EntityRepository>,
+        _entity_usecase: &EntityUseCase<impl EntityRepository>,
     ) -> Result<Vec<ErrorMessageResponse>> {
         let mut errors: Vec<ErrorMessageResponse> = vec![];
         let mut valid = true;
@@ -179,35 +306,18 @@ impl UpdateEntityCommand {
             valid = false;
         }
 
-        if !self.identifier.is_required()? {
-            errors.push(ErrorMessageResponse {
-                key: String::from("identifier"),
-                message: t!(
-                    "required",
-                    locale = locale,
-                    attribute = t!("identifier", locale = locale)
-                )
-                .to_string(),
-            });
-            valid = false;
-        }
-
-        let identifier_count = entity_usecase
-            .entity_count_by_identifier(&self.identifier)
-            .await?;
-
-        if identifier_count > 0 {
-            errors.push(ErrorMessageResponse {
-                key: String::from("identifier"),
-                message: t!(
-                    "unique",
-                    locale = locale,
-                    attribute = t!("identifier", locale = locale)
-                )
-                .to_string(),
-            });
-            valid = false;
-        }
+        let attribute_errors =
+            validate_field_definitions(self.attributes.iter().map(|attribute| {
+                FieldDefinitionInput {
+                    name: &attribute.name,
+                    identifier: &attribute.identifier,
+                    data_type: &attribute.data_type,
+                    field_type: &attribute.field_type,
+                    config: &attribute.config,
+                }
+            }));
+        valid &= attribute_errors.is_empty();
+        errors.extend(attribute_errors);
 
         if !valid {
             return Err(crate::error::Error::BadRequest(ApiErrorResponse {
@@ -229,6 +339,8 @@ impl UpdatableAttributeCommand {
             identifier: self.identifier.clone(),
             data_type: self.data_type.clone(),
             field_type: self.field_type.clone(),
+            is_required: self.is_required,
+            config: self.config.clone(),
             is_new: self.is_new,
         }
     }
@@ -330,6 +442,8 @@ pub struct AttributeResponse {
     pub identifier: String,
     pub data_type: String,
     pub field_type: String,
+    pub is_required: bool,
+    pub config: serde_json::Value,
     pub created_at: Datetime,
     pub created_by: String,
     pub updated_at: Datetime,
@@ -377,6 +491,8 @@ impl From<AttributeModel> for AttributeResponse {
             identifier: model.identifier,
             field_type: model.field_type,
             data_type: model.data_type,
+            is_required: model.is_required,
+            config: model.config,
             created_at: model.created_at,
             created_by: model.created_by,
             updated_at: model.updated_at,
@@ -395,3 +511,84 @@ pub struct EntityPaginationResponse {
     pub pagination: Pagination,
 }
 /* #endregion */
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn definition<'a>(
+        name: &'a str,
+        identifier: &'a str,
+        data_type: &'a str,
+        field_type: &'a str,
+        config: &'a serde_json::Value,
+    ) -> FieldDefinitionInput<'a> {
+        FieldDefinitionInput {
+            name,
+            identifier,
+            data_type,
+            field_type,
+            config,
+        }
+    }
+
+    #[test]
+    fn validates_unique_field_definitions_and_select_options() {
+        let config = serde_json::json!({"options": ["draft", "published"]});
+        let errors = validate_field_definitions([
+            definition("Title", "title", "string", "text", &serde_json::json!({})),
+            definition("Status", "status", "string", "select", &config),
+        ]);
+
+        assert!(errors.is_empty());
+    }
+
+    #[test]
+    fn rejects_duplicate_names_invalid_types_and_malformed_options() {
+        let config = serde_json::json!({"options": ["draft", "draft"]});
+        let errors = validate_field_definitions([
+            definition("Title", "title", "string", "text", &serde_json::json!({})),
+            definition("Another title", "title", "integer", "text", &config),
+        ]);
+
+        assert!(errors
+            .iter()
+            .any(|error| error.key == "attributes[1].identifier"));
+        assert!(errors
+            .iter()
+            .any(|error| error.key == "attributes[1].data_type"));
+        assert!(errors
+            .iter()
+            .any(|error| error.key == "attributes[1].config.options"));
+    }
+
+    #[test]
+    fn older_create_payloads_default_new_field_metadata() {
+        let command: CreateAttributeCommand = serde_json::from_value(serde_json::json!({
+            "name": "Title",
+            "identifier": "title",
+            "data_type": "string",
+            "field_type": "text"
+        }))
+        .expect("legacy attribute payload should deserialize");
+
+        assert!(!command.is_required);
+        assert_eq!(command.config, serde_json::json!({}));
+    }
+
+    #[test]
+    fn older_update_payloads_default_new_field_metadata() {
+        let command: UpdatableAttributeCommand = serde_json::from_value(serde_json::json!({
+            "name": "Title",
+            "identifier": "title",
+            "data_type": "string",
+            "field_type": "text",
+            "is_new": false
+        }))
+        .expect("legacy update attribute should deserialize");
+
+        assert!(command.id.is_none());
+        assert!(!command.is_required);
+        assert_eq!(command.config, serde_json::json!({}));
+    }
+}

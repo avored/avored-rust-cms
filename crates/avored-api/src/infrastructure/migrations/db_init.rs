@@ -4,8 +4,10 @@ use surrealdb_core::{dbs::Session, kvs::Datastore};
 
 use crate::core::domain::extensions::RecordIdExtension;
 use crate::error::Result;
+use crate::infrastructure::persistence::into_iter_objects;
 
 pub const SCHEMA_MIGRATION_V1: &str = "0001_schema_v1";
+const ATTRIBUTE_SCHEMA_MIGRATION_V2: &str = "0002_attribute_schema";
 
 const MERGED_SCHEMA: &str = r#"
 DEFINE TABLE IF NOT EXISTS users SCHEMALESS;
@@ -41,6 +43,8 @@ DEFINE TABLE IF NOT EXISTS attributes SCHEMAFULL;
     DEFINE FIELD IF NOT EXISTS identifier ON TABLE attributes TYPE string;
     DEFINE FIELD IF NOT EXISTS field_type ON TABLE attributes TYPE string;
     DEFINE FIELD IF NOT EXISTS data_type ON TABLE attributes TYPE string;
+    DEFINE FIELD IF NOT EXISTS is_required ON TABLE attributes TYPE bool DEFAULT false;
+    DEFINE FIELD IF NOT EXISTS config ON TABLE attributes TYPE object FLEXIBLE DEFAULT {};
     DEFINE FIELD IF NOT EXISTS created_at ON TABLE attributes TYPE datetime;
     DEFINE FIELD IF NOT EXISTS created_by ON TABLE attributes TYPE string;
     DEFINE FIELD IF NOT EXISTS updated_at ON TABLE attributes TYPE datetime;
@@ -48,8 +52,8 @@ DEFINE TABLE IF NOT EXISTS attributes SCHEMAFULL;
     DEFINE FIELD IF NOT EXISTS deleted_at ON TABLE attributes TYPE option<datetime>;
     DEFINE FIELD IF NOT EXISTS deleted_by ON TABLE attributes TYPE option<string>;
 
-    DEFINE INDEX IF NOT EXISTS attributes_identifier_unique
-        ON attributes FIELDS identifier UNIQUE;
+    DEFINE INDEX IF NOT EXISTS attributes_entity_identifier_unique
+        ON attributes FIELDS entity_id, identifier UNIQUE;
 
 DEFINE TABLE IF NOT EXISTS email_templates SCHEMAFULL;
     DEFINE FIELD IF NOT EXISTS name ON TABLE email_templates TYPE string;
@@ -127,12 +131,51 @@ pub async fn run(datastore: &Datastore, session: &Session) -> Result<()> {
     datastore.execute(MERGED_SCHEMA, session, None).await?;
 
     record_migration(datastore, session, SCHEMA_MIGRATION_V1, "merged schema v1").await?;
+    if !migration_applied(datastore, session, ATTRIBUTE_SCHEMA_MIGRATION_V2).await? {
+        datastore
+            .execute(
+                "REMOVE INDEX IF EXISTS attributes_identifier_unique ON TABLE attributes;
+                 DEFINE INDEX IF NOT EXISTS attributes_entity_identifier_unique
+                    ON attributes FIELDS entity_id, identifier UNIQUE;",
+                session,
+                None,
+            )
+            .await?;
+        record_migration(
+            datastore,
+            session,
+            ATTRIBUTE_SCHEMA_MIGRATION_V2,
+            "entity-scoped attribute identifiers",
+        )
+        .await?;
+    }
+
     tracing::info!(
         migration_id = SCHEMA_MIGRATION_V1,
         "merged database schema applied successfully"
     );
 
     Ok(())
+}
+
+async fn migration_applied(
+    datastore: &Datastore,
+    session: &Session,
+    migration_id: &str,
+) -> Result<bool> {
+    let data = BTreeMap::from([(
+        "id".to_string(),
+        Value::RecordId(migration_id.to_record_id("_migrations")),
+    )]);
+    let responses = datastore
+        .execute(
+            "SELECT id FROM _migrations WHERE id = $id;",
+            session,
+            Some(data.into()),
+        )
+        .await?;
+    let mut objects = into_iter_objects(responses)?;
+    Ok(objects.next().transpose()?.is_some())
 }
 
 pub async fn record_migration(

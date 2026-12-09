@@ -1,3 +1,4 @@
+use crate::interfaces::web::components::{Icon, IconName};
 use crate::interfaces::web::protected_routes::AuthContext;
 use chrono::DateTime;
 use leptos::prelude::*;
@@ -171,7 +172,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                         href="/admin/entity/create"
                         class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                     >
-                        <i data-feather="plus" class="h-4 w-4"></i>
+                        <Icon name=IconName::Plus class="h-4 w-4" />
                         {t!("create_entity")}
                     </a>
                 </div>

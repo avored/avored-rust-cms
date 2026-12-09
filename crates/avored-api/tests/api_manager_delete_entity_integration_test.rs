@@ -43,12 +43,16 @@ async fn seed_test_entity(
                     identifier: "title".to_string(),
                     data_type: "string".to_string(),
                     field_type: "text".to_string(),
+                    is_required: false,
+                    config: serde_json::json!({}),
                 },
                 StorableEntityAttribute {
                     name: "Views".to_string(),
                     identifier: "views".to_string(),
                     data_type: "integer".to_string(),
                     field_type: "number".to_string(),
+                    is_required: false,
+                    config: serde_json::json!({}),
                 },
             ],
         })

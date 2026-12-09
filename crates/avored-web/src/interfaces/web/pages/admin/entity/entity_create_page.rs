@@ -78,6 +78,8 @@ pub fn EntityCreatePage() -> impl IntoView {
                     item.identifier = draft.identifier;
                     item.data_type = draft.data_type;
                     item.field_type = draft.field_type;
+                    item.is_required = draft.is_required;
+                    item.config = draft.config;
                 }
             });
         } else {

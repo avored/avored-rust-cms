@@ -1,4 +1,4 @@
-#![recursion_limit = "144"]
+#![recursion_limit = "288"]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod api;

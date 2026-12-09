@@ -41,6 +41,8 @@ async fn seed_entity_with_records(
                 identifier: "title".to_string(),
                 data_type: "string".to_string(),
                 field_type: "text".to_string(),
+                is_required: false,
+                config: serde_json::json!({}),
             }],
         })
         .await

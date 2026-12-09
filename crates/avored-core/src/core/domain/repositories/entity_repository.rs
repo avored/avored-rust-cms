@@ -40,6 +40,7 @@ pub trait EntityRepository: Send + Sync {
     async fn update_attribute(
         &self,
         attribute: UpdatableEntityAttribute,
+        entity_id: String,
         logged_in_user: String,
     ) -> Result<AttributeModel>;
 

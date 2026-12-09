@@ -1,3 +1,7 @@
 {
-    "email_templates": "Modèles d'email"
+    "email_templates": "Modèles d'email",
+    "required_field": "Obligatoire",
+    "select_option_placeholder": "Choisir une option",
+    "select_options": "Options de sélection",
+    "select_options_help": "Saisissez une option par ligne."
 }

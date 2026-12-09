@@ -5,6 +5,7 @@ pub enum IconName {
     ArrowLeft,
     AlertCircle,
     Layers,
+    Plus,
     Loader,
     Edit,
     Trash,
@@ -13,6 +14,7 @@ pub enum IconName {
 #[component]
 pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
     match name {
+        // ArrowLeft icon
         IconName::ArrowLeft => view! {
             <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -30,6 +32,8 @@ pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
             </svg>
         }
         .into_any(),
+
+        // AlertCircle icon
         IconName::AlertCircle => view! {
             <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -48,6 +52,8 @@ pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
             </svg>
         }
         .into_any(),
+
+        // Layers icon
         IconName::Layers => view! {
             <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -66,6 +72,27 @@ pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
             </svg>
         }
         .into_any(),
+
+        // Plus icon
+        IconName::Plus => view! {
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class=class
+                aria-hidden="true"
+            >
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+        }
+        .into_any(),
+
+        // Loader icon
         IconName::Loader => view! {
             <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -89,6 +116,8 @@ pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
             </svg>
         }
         .into_any(),
+
+        // Edit icon
         IconName::Edit => view! {
             <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -106,6 +135,8 @@ pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
             </svg>
         }
         .into_any(),
+
+        // Trash icon
         IconName::Trash => view! {
             <svg
                 xmlns="http://www.w3.org/2000/svg"

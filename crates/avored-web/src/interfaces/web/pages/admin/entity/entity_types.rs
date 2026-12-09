@@ -132,6 +132,8 @@ pub struct AttributeDraft {
     pub identifier: String,
     pub data_type: DataType,
     pub field_type: FieldType,
+    pub is_required: bool,
+    pub config: serde_json::Value,
     /// `true` for attributes added in this session; `false` for server-loaded ones.
     pub is_new: bool,
 }
@@ -144,6 +146,8 @@ impl Default for AttributeDraft {
             identifier: String::new(),
             data_type: DataType::String,
             field_type: FieldType::Text,
+            is_required: false,
+            config: serde_json::Value::Object(serde_json::Map::new()),
             is_new: true,
         }
     }
@@ -164,10 +168,13 @@ pub struct CreateEntityPayload {
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct UpdateEntityAttributeItem {
+    pub id: Option<String>,
     pub name: String,
     pub identifier: String,
     pub data_type: DataType,
     pub field_type: FieldType,
+    pub is_required: bool,
+    pub config: serde_json::Value,
     pub is_new: bool,
 }
 
@@ -237,6 +244,14 @@ pub struct EntityAttributeResponse {
     pub identifier: String,
     pub data_type: DataType,
     pub field_type: FieldType,
+    #[serde(default)]
+    pub is_required: bool,
+    #[serde(default = "default_field_config")]
+    pub config: serde_json::Value,
+}
+
+fn default_field_config() -> serde_json::Value {
+    serde_json::Value::Object(serde_json::Map::new())
 }
 
 #[cfg(target_arch = "wasm32")]

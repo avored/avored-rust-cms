@@ -74,8 +74,38 @@ where
     let on_field_type_change = move |ev: leptos::ev::Event| {
         let val = event_target_value(&ev);
         if let Ok(ft) = FieldType::from_str(&val) {
-            draft.update(|d| d.field_type = ft);
+            draft.update(|d| {
+                d.field_type = ft;
+                if ft != FieldType::Select {
+                    if let Some(config) = d.config.as_object_mut() {
+                        config.remove("options");
+                    }
+                }
+            });
         }
+    };
+
+    let on_options_input = move |ev: leptos::ev::Event| {
+        let options: Vec<serde_json::Value> = event_target_value(&ev)
+            .lines()
+            .map(str::trim)
+            .filter(|option| !option.is_empty())
+            .map(|option| serde_json::Value::String(option.to_string()))
+            .collect();
+        draft.update(|d| {
+            let mut config = d.config.as_object().cloned().unwrap_or_default();
+            if options.is_empty() {
+                config.remove("options");
+            } else {
+                config.insert("options".to_string(), serde_json::Value::Array(options));
+            }
+            d.config = serde_json::Value::Object(config);
+        });
+    };
+
+    let on_required_change = move |ev: leptos::ev::Event| {
+        let is_required = event_target_checked(&ev);
+        draft.update(|d| d.is_required = is_required);
     };
 
     view! {
@@ -187,6 +217,49 @@ where
                                     }).collect_view()}
                                 </select>
                             </div>
+
+                            <Show
+                                when=move || draft.get().field_type == FieldType::Select
+                                fallback=|| ()
+                            >
+                                <div class="md:col-span-2">
+                                    <label for="attribute-options" class="mb-2 block text-sm font-medium text-slate-700">
+                                        {t!("select_options")}
+                                    </label>
+                                    <textarea
+                                        id="attribute-options"
+                                        prop:value=move || {
+                                            draft
+                                                .get()
+                                                .config
+                                                .get("options")
+                                                .and_then(serde_json::Value::as_array)
+                                                .map(|options| {
+                                                    options
+                                                        .iter()
+                                                        .filter_map(serde_json::Value::as_str)
+                                                        .collect::<Vec<_>>()
+                                                        .join("\n")
+                                                })
+                                                .unwrap_or_default()
+                                        }
+                                        on:input=on_options_input
+                                        rows="3"
+                                        class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-100"
+                                    ></textarea>
+                                    <p class="mt-1 text-xs text-slate-500">{t!("select_options_help")}</p>
+                                </div>
+                            </Show>
+
+                            <label class="md:col-span-2 flex items-center gap-2 text-sm font-medium text-slate-700">
+                                <input
+                                    type="checkbox"
+                                    prop:checked=move || draft.get().is_required
+                                    on:change=on_required_change
+                                    class="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                />
+                                {t!("required_field")}
+                            </label>
                         </div>
 
                         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

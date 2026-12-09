@@ -85,6 +85,8 @@ async fn entity_create_and_update_dispatch_matching_workflows_without_changing_r
                 identifier: "name".to_string(),
                 data_type: "string".to_string(),
                 field_type: "text".to_string(),
+                is_required: false,
+                config: serde_json::json!({}),
             }],
         })
         .await

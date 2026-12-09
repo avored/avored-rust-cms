@@ -2,6 +2,10 @@ use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use surrealdb::types::Datetime;
 
+fn default_config() -> serde_json::Value {
+    serde_json::Value::Object(serde_json::Map::new())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct AttributeModel {
     pub id: String,
@@ -10,6 +14,10 @@ pub struct AttributeModel {
     pub identifier: String,
     pub data_type: String,
     pub field_type: String,
+    #[serde(default)]
+    pub is_required: bool,
+    #[serde(default = "default_config")]
+    pub config: serde_json::Value,
     pub created_at: Datetime,
     pub created_by: String,
     pub updated_at: Datetime,
@@ -47,6 +55,33 @@ impl TryFrom<surrealdb::types::Object> for AttributeModel {
         let identifier = obj.get_string("identifier")?;
         let data_type = obj.get_string("data_type")?;
         let field_type = obj.get_string("field_type")?;
+        let is_required = match obj.get("is_required") {
+            Some(surrealdb::types::Value::Bool(value)) => *value,
+            None | Some(surrealdb::types::Value::None) => false,
+            Some(_) => {
+                return Err(crate::error::Error::Generic(
+                    "Invalid attribute required flag: expected a boolean".to_string(),
+                ));
+            }
+        };
+        let config = match obj.get("config") {
+            Some(surrealdb::types::Value::Object(config)) => {
+                let config = serde_json::Value::Object(
+                    config
+                        .clone()
+                        .into_iter()
+                        .map(|(key, value)| (key, value.into_json_value()))
+                        .collect(),
+                );
+                config
+            }
+            None | Some(surrealdb::types::Value::None) => default_config(),
+            Some(_) => {
+                return Err(crate::error::Error::Generic(
+                    "Invalid attribute configuration: expected an object".to_string(),
+                ));
+            }
+        };
 
         let created_at = obj.get_datetime("created_at")?;
         let created_by = obj.get_string("created_by")?;
@@ -64,6 +99,8 @@ impl TryFrom<surrealdb::types::Object> for AttributeModel {
             identifier,
             data_type,
             field_type,
+            is_required,
+            config,
             created_at,
             created_by,
             updated_at,
