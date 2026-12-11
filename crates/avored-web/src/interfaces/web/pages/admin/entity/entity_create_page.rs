@@ -1,9 +1,9 @@
+use crate::interfaces::web::components::icon::{Icon, IconName};
+use crate::interfaces::web::protected_routes::AuthContext;
 use leptos::prelude::*;
 use leptos_router::hooks::use_navigate;
 use rust_i18n::t;
 use std::collections::HashMap;
-
-use crate::interfaces::web::protected_routes::AuthContext;
 
 use super::components::{AttributeCard, AttributeModal};
 use super::entity_types::AttributeDraft;
@@ -171,7 +171,7 @@ pub fn EntityCreatePage() -> impl IntoView {
                             href="/admin/entity"
                             class="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary-600"
                         >
-                            <i data-feather="arrow-left" class="h-4 w-4"></i>
+                            <Icon name=IconName::ArrowLeft class="h-4 w-4" />
                             {t!("back_to_entities")}
                         </a>
                         <h1 class="text-3xl font-semibold tracking-tight text-slate-900">

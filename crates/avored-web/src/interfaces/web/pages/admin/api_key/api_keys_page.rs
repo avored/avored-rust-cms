@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 use crate::interfaces::web::protected_routes::AuthContext;
-
+use crate::interfaces::web::components::icon::{Icon, IconName};
 use super::api_key_types::ApiKeySummary;
 
 #[cfg(target_arch = "wasm32")]
@@ -195,14 +195,14 @@ pub fn ApiKeysPage() -> impl IntoView {
                         href="/admin/api-keys/create"
                         class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                     >
-                        <i data-feather="plus" class="h-4 w-4"></i>
+                        <Icon name=IconName::Plus class="h-4 w-4" />
                         "Create API key"
                     </a>
                 </div>
 
                 <Show when=move || error.get().is_some() fallback=|| ()>
                     <div class="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                        <i data-feather="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i>
+                        <Icon name=IconName::AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{move || error.get().unwrap_or_default()}</span>
                     </div>
                 </Show>
@@ -218,7 +218,7 @@ pub fn ApiKeysPage() -> impl IntoView {
                         </div>
                         <Show when=move || loading.get() fallback=|| ()>
                             <div class="flex items-center gap-2 text-sm text-slate-500">
-                                <i data-feather="loader" class="h-4 w-4 animate-spin"></i>
+                                <Icon name=IconName::Loader class="h-4 w-4 animate-spin" />
                                 "Loading API keys..."
                             </div>
                         </Show>
@@ -279,7 +279,7 @@ pub fn ApiKeysPage() -> impl IntoView {
                                                                 title="Edit API key"
                                                                 class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-2 text-slate-700 shadow-sm transition hover:bg-slate-50"
                                                             >
-                                                                <i data-feather="edit-3" class="h-4 w-4"></i>
+                                                                <Icon name=IconName::Edit class="h-4 w-4" />
                                                                 <span class="sr-only">"Edit"</span>
                                                             </a>
                                                             <button
@@ -289,7 +289,7 @@ pub fn ApiKeysPage() -> impl IntoView {
                                                                 title="Delete API key"
                                                                 class="inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 p-2 text-red-700 shadow-sm transition hover:bg-red-100"
                                                             >
-                                                                <i data-feather="trash-2" class="h-4 w-4"></i>
+                                                                <Icon name=IconName::Trash class="h-4 w-4" />
                                                                 <span class="sr-only">"Delete"</span>
                                                             </button>
                                                         </div>
@@ -329,7 +329,7 @@ pub fn ApiKeysPage() -> impl IntoView {
                                     disabled=move || page.get() <= 1 || loading.get()
                                     class="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                                 >
-                                    <i data-feather="chevron-left" class="h-4 w-4"></i>
+                                    <Icon name=IconName::ArrowLeft class="h-4 w-4" />
                                     "Previous"
                                 </button>
                                 <span class="px-2 text-xs text-slate-600">

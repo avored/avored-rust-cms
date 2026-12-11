@@ -3,12 +3,14 @@ use leptos::prelude::*;
 #[derive(Clone, Copy)]
 pub enum IconName {
     ArrowLeft,
+    ArrowRight,
     AlertCircle,
     Layers,
     Plus,
     Loader,
     Edit,
     Trash,
+    Save,
 }
 
 #[component]
@@ -29,6 +31,25 @@ pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
             >
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+        }
+        .into_any(),
+
+        // ArrowRight icon
+        IconName::ArrowRight => view! {
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class=class
+                aria-hidden="true"
+            >
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
         }
         .into_any(),
@@ -154,6 +175,26 @@ pub fn Icon(name: IconName, class: &'static str) -> impl IntoView {
                 <path d="M10 11v6"></path>
                 <path d="M14 11v6"></path>
                 <path d="M9 6V4h6v2"></path>
+            </svg>
+        }
+        .into_any(),
+
+        // Save icon
+        IconName::Save => view! {
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class=class
+                aria-hidden="true"
+            >
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
             </svg>
         }
         .into_any(),

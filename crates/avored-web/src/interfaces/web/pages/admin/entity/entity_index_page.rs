@@ -182,7 +182,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                     fallback=|| ()
                 >
                     <div class="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                        <i data-feather="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i>
+                        <Icon name=IconName::AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{move || general_error.get().unwrap_or_default()}</span>
                     </div>
                 </Show>
@@ -198,7 +198,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                         </div>
                         <Show when=move || loading.get() fallback=|| ()>
                             <div class="flex items-center gap-2 text-sm text-slate-500">
-                                <i data-feather="loader" class="h-4 w-4 animate-spin"></i>
+                                <Icon name=IconName::Loader class="h-4 w-4 animate-spin" />
                                 {t!("loading_entity")}
                             </div>
                         </Show>
@@ -274,7 +274,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                                                                 title="Edit entity"
                                                                 class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white p-2 text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                                                             >
-                                                                <i data-feather="edit-3" class="h-4 w-4"></i>
+                                                                <Icon name=IconName::Edit class="h-4 w-4" />
                                                                 <span class="sr-only">
                                                                     {t!("edit")}
                                                                 </span>
@@ -289,7 +289,8 @@ pub fn EntityIndexPage() -> impl IntoView {
                                                                 title="Delete entity"
                                                                 class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 transition hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
                                                             >
-                                                                <i data-feather="trash-2" class="h-4 w-4"></i>
+
+                                                                <Icon name=IconName::Trash class="h-4 w-4" />
                                                                 <span class="sr-only">
                                                                     {t!("delete")}
                                                                 </span>
@@ -340,7 +341,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                                     disabled={move || page.get() <= 1 || loading.get()}
                                     class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
                                 >
-                                    <i data-feather="chevron-left" class="h-4 w-4"></i>
+                                    <Icon name=IconName::ArrowLeft class="h-4 w-4" />
                                     {t!("previous")}
                                 </button>
                                 <span class="px-2 text-sm text-slate-600">
@@ -360,7 +361,7 @@ pub fn EntityIndexPage() -> impl IntoView {
                                     disabled={move || page.get() >= last_page.get() || loading.get()}
                                 >
                                     {t!("next")}
-                                    <i data-feather="chevron-right" class="h-4 w-4"></i>
+                                    <Icon name=IconName::ArrowRight class="h-4 w-4" />
                                 </button>
                             </div>
                         </div>

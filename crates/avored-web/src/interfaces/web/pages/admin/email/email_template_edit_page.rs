@@ -1,10 +1,10 @@
+use crate::interfaces::web::components::icon::{Icon, IconName};
+use crate::interfaces::web::protected_routes::AuthContext;
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
 use rust_i18n::t;
 use std::collections::HashMap;
-
-use crate::interfaces::web::protected_routes::AuthContext;
 
 #[cfg(target_arch = "wasm32")]
 use super::email_template_types::UpdateEmailTemplatePayload;
@@ -166,7 +166,7 @@ pub fn EmailTemplateEditPage() -> impl IntoView {
                             href="/admin/email-templates"
                             class="mb-3 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary-600"
                         >
-                            <i data-feather="arrow-left" class="h-4 w-4"></i>
+                            <Icon name=IconName::ArrowLeft class="h-4 w-4" />
                             {t!("back_to_templates")}
                         </a>
                         <h1 class="text-3xl font-semibold tracking-tight text-slate-900">
@@ -180,7 +180,7 @@ pub fn EmailTemplateEditPage() -> impl IntoView {
 
                 <Show when=move || general_error.get().is_some() fallback=|| ()>
                     <div class="mb-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                        <i data-feather="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i>
+                        <Icon name=IconName::AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{move || general_error.get().unwrap_or_default()}</span>
                     </div>
                 </Show>
@@ -300,7 +300,7 @@ pub fn EmailTemplateEditPage() -> impl IntoView {
                                     when=move || submitting.get()
                                     fallback=move || {
                                         view! {
-                                            <i data-feather="save" class="h-4 w-4"></i>
+                                            <Icon name=IconName::Save class="h-4 w-4" />
                                             <span>{t!("save_changes")}</span>
                                         }
                                     }
