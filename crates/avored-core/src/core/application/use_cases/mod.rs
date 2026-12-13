@@ -25,3 +25,6 @@ pub use api_key_use_case::ApiKeyUseCase;
 pub mod setting_use_case;
 
 pub use setting_use_case::SettingUseCase;
+
+pub mod asset_use_case;
+pub use asset_use_case::AssetUseCase;

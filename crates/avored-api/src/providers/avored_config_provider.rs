@@ -10,6 +10,7 @@ pub struct AvoRedConfigProvider {
     pub password_salt: String,
     pub jwt_secret_key: String,
     pub cors_allowed_app_url: Vec<String>,
+    pub asset_storage_dir: String,
 }
 
 impl AvoRedConfigProvider {
@@ -35,7 +36,19 @@ impl AvoRedConfigProvider {
             password_salt: get_env("AVORED_PASSWORD_SALT")?,
             jwt_secret_key: get_env("AVORED_JWT_SECRET")?,
             cors_allowed_app_url,
+            asset_storage_dir: get_optional_env("AVORED_ASSET_STORAGE_DIR")?
+                .unwrap_or_else(|| "data/uploads".to_string()),
         })
+    }
+}
+
+fn get_optional_env(name: &'static str) -> Result<Option<String>> {
+    match env::var(name) {
+        Ok(value) => Ok(Some(value)),
+        Err(env::VarError::NotPresent) => Ok(None),
+        Err(env::VarError::NotUnicode(_)) => Err(Error::ConfigMissing(format!(
+            "{name} must contain valid Unicode"
+        ))),
     }
 }
 

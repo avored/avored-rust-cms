@@ -29,3 +29,6 @@ pub use api_key::{ApiKeyModel, ApiKeyPermission, StorableApiKey, UpdatableApiKey
 
 pub mod setting;
 pub use setting::{SettingModel, StorableSetting};
+
+pub mod asset;
+pub use asset::{AssetFolderModel, AssetModel, StorableAsset, StorableAssetFolder};

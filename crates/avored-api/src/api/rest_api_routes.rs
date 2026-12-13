@@ -11,6 +11,12 @@ use crate::interfaces::api::{
         paginate_entities_handler::paginate_entities_handler as api_manager_paginate_entities_handler,
         update_entity_record_handler::update_entity_record_handler,
     },
+    asset::{
+        asset_upload_body_limit, create_asset_folder_handler, create_asset_handler,
+        delete_asset_folder_handler, delete_asset_handler, download_asset_handler,
+        fetch_asset_folder_handler, fetch_asset_handler, list_asset_folders_handler,
+        list_assets_handler,
+    },
     collection::{
         create_collection_handler::create_collection_handler,
         delete_collection_handler::delete_collection_handler,
@@ -74,6 +80,28 @@ pub fn rest_api_routes(state: AppState) -> crate::error::Result<Router> {
         .expose_headers(Any); // Expose all headers
 
     let admin_routes = Router::<AppState>::new()
+        .route(
+            "/api/v1/admin/assets",
+            get(list_assets_handler)
+                .post(create_asset_handler)
+                .layer(asset_upload_body_limit()),
+        )
+        .route(
+            "/api/v1/admin/assets/{id}",
+            get(fetch_asset_handler).delete(delete_asset_handler),
+        )
+        .route(
+            "/api/v1/admin/assets/{id}/file",
+            get(download_asset_handler),
+        )
+        .route(
+            "/api/v1/admin/asset-folders",
+            get(list_asset_folders_handler).post(create_asset_folder_handler),
+        )
+        .route(
+            "/api/v1/admin/asset-folders/{id}",
+            get(fetch_asset_folder_handler).delete(delete_asset_folder_handler),
+        )
         .route(
             "/api/v1/admin/collection",
             get(paginate_collections_handler),

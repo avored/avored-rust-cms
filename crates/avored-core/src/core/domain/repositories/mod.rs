@@ -22,3 +22,6 @@ pub use api_key_repository::ApiKeyRepository;
 
 pub mod setting_repository;
 pub use setting_repository::SettingRepository;
+
+pub mod asset_repository;
+pub use asset_repository::AssetRepository;

@@ -27,6 +27,7 @@ pub enum Error {
     Generic(String),
     ConfigMissing(String),
     BadRequest(ApiErrorResponse),
+    PayloadTooLarge(String),
     Authentication,
     Forbidden(String),
     NotFound(String),
@@ -123,6 +124,15 @@ impl IntoResponse for Error {
     fn into_response(self) -> Response {
         match self {
             Self::BadRequest(response) => (StatusCode::BAD_REQUEST, Json(response)).into_response(),
+            Self::PayloadTooLarge(message) => (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                Json(ApiErrorMessageResponse {
+                    status: false,
+                    message,
+                    request_id: None,
+                }),
+            )
+                .into_response(),
             Self::NotFound(_) => (
                 StatusCode::NOT_FOUND,
                 Json(ApiErrorMessageResponse {
@@ -202,6 +212,21 @@ mod tests {
             serde_json::json!({
                 "status": false,
                 "errors": [{"key": "email", "message": "Required"}]
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn payload_too_large_returns_413_with_a_message() {
+        let response = Error::PayloadTooLarge("Upload exceeds the configured limit.".to_string())
+            .into_response();
+
+        assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(
+            response_json(response).await,
+            serde_json::json!({
+                "status": false,
+                "message": "Upload exceeds the configured limit."
             })
         );
     }

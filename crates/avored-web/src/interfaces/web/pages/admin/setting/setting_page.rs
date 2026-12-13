@@ -11,6 +11,7 @@ pub struct Settings {
     general: GeneralSettings,
     seo: SeoSettings,
     email: EmailSettings,
+    assets: AssetSettings,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -56,6 +57,21 @@ impl Default for EmailSettings {
             smtp_port: "587".into(),
             sender_name: String::new(),
             default_reply_to: String::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct AssetSettings {
+    allowed_mime_types: String,
+    max_upload_size_mib: String,
+}
+
+impl Default for AssetSettings {
+    fn default() -> Self {
+        Self {
+            allowed_mime_types: "image/*,application/pdf,audio/*,video/*,text/plain".into(),
+            max_upload_size_mib: "50".into(),
         }
     }
 }
@@ -166,6 +182,8 @@ pub fn SettingPage() -> impl IntoView {
     let smtp_port = Signal::derive(move || form.get().email.smtp_port);
     let sender_name = Signal::derive(move || form.get().email.sender_name);
     let reply_to = Signal::derive(move || form.get().email.default_reply_to);
+    let allowed_mime_types = Signal::derive(move || form.get().assets.allowed_mime_types);
+    let max_upload_size_mib = Signal::derive(move || form.get().assets.max_upload_size_mib);
     let update = move |field: fn(&mut Settings) -> &mut String| set_string(field);
 
     view! {
@@ -175,7 +193,7 @@ pub fn SettingPage() -> impl IntoView {
             </div>
             <Show when=move || !error.get().is_empty() fallback=|| ()><div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{move || error.get()}</div></Show>
             <Show when=move || !success.get().is_empty() fallback=|| ()><div class="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{move || success.get()}</div></Show>
-            <div class="mb-6 border-b border-slate-200"><nav class="-mb-px flex space-x-8" aria-label="Tabs">{["general", "seo", "email"].into_iter().map(|tab| { let label = match tab { "general" => "General", "seo" => "SEO & Metadata", _ => "Email & Delivery" }; view! { <button type="button" on:click=move |_| active_tab.set(tab.into()) class=move || if active_tab.get() == tab { "border-primary-600 text-primary-600 font-semibold border-b-2 py-3 px-1 text-sm" } else { "border-transparent text-slate-500 border-b-2 py-3 px-1 text-sm" }>{label}</button> } }).collect_view()}</nav></div>
+            <div class="mb-6 border-b border-slate-200"><nav class="-mb-px flex space-x-8" aria-label="Tabs">{["general", "seo", "email", "assets"].into_iter().map(|tab| { let label = match tab { "general" => "General", "seo" => "SEO & Metadata", "email" => "Email & Delivery", _ => "Assets" }; view! { <button type="button" on:click=move |_| active_tab.set(tab.into()) class=move || if active_tab.get() == tab { "border-primary-600 text-primary-600 font-semibold border-b-2 py-3 px-1 text-sm" } else { "border-transparent text-slate-500 border-b-2 py-3 px-1 text-sm" }>{label}</button> } }).collect_view()}</nav></div>
             <Show when=move || loading.get() fallback=move || view! {
                 <Show when=move || active_tab.get() == "general" fallback=|| ()><section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"><h2 class="mb-6 text-base font-semibold text-slate-900">"General Information"</h2><div class="grid gap-6 sm:grid-cols-2">
                     {input("Site Name", "site_name", site, update(|s| &mut s.general.site_name), "text", "AvoRed CMS")}
@@ -194,6 +212,10 @@ pub fn SettingPage() -> impl IntoView {
                     {input("SMTP Port", "smtp_port", smtp_port, update(|s| &mut s.email.smtp_port), "text", "587")}
                     {input("Default Sender Name", "sender_name", sender_name, update(|s| &mut s.email.sender_name), "text", "AvoRed CMS")}
                     {input("Default Reply-To", "default_reply_to", reply_to, update(|s| &mut s.email.default_reply_to), "email", "no-reply@example.com")}
+                </div></section></Show>
+                <Show when=move || active_tab.get() == "assets" fallback=|| ()><section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"><h2 class="mb-2 text-base font-semibold text-slate-900">"Asset Upload Rules"</h2><p class="mb-6 text-sm text-slate-500">"Configure accepted file types and the maximum upload size per file."</p><div class="space-y-5">
+                    {input("Maximum Upload Size (MiB)", "max_upload_size_mib", max_upload_size_mib, update(|s| &mut s.assets.max_upload_size_mib), "number", "50")}
+                    <div><label for="allowed_mime_types" class="block text-sm font-medium text-slate-700">"Allowed MIME Types"</label><textarea id="allowed_mime_types" rows="4" prop:value=move || allowed_mime_types.get() on:input=move |ev| update(|s| &mut s.assets.allowed_mime_types).run(event_target_value(&ev)) class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="image/*,application/pdf,audio/*,video/*,text/plain"></textarea><p class="mt-1 text-xs text-slate-500">"Comma-separated MIME types and type wildcards, e.g. image/*,application/pdf."</p></div>
                 </div></section></Show>
             }><div class="p-16 text-center text-sm text-slate-500">"Loading settings..."</div></Show>
             <Show when=move || dirty.get() fallback=|| ()><div class="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-slate-200 bg-white px-6 py-3 shadow-xl"><span class="text-xs font-medium text-amber-700">"You have unsaved changes"</span><button type="button" on:click=on_discard disabled=move || saving.get() class="text-xs font-semibold">"Discard"</button><button type="button" on:click=on_save disabled=move || saving.get() class="rounded-lg bg-primary-600 px-4 py-1.5 text-xs font-semibold text-white">"Save Changes"</button></div></Show>

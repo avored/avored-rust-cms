@@ -98,4 +98,9 @@ release/
 /assets/upload
 /assets/documents
 /docs
+!/docs/
+/docs/*
+!/docs/tasks/
+!/docs/tasks/**
 /data/avored.db
+/data/uploads/

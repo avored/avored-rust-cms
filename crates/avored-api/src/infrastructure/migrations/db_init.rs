@@ -113,6 +113,30 @@ DEFINE TABLE IF NOT EXISTS settings SCHEMAFULL;
 
     DEFINE INDEX IF NOT EXISTS settings_identifier_unique
         ON settings FIELDS identifier UNIQUE;
+
+DEFINE TABLE IF NOT EXISTS asset_folders SCHEMAFULL;
+    DEFINE FIELD IF NOT EXISTS name ON TABLE asset_folders TYPE string;
+    DEFINE FIELD IF NOT EXISTS parent_id ON TABLE asset_folders TYPE option<record<asset_folders>>;
+    DEFINE FIELD IF NOT EXISTS path ON TABLE asset_folders TYPE string;
+    DEFINE FIELD IF NOT EXISTS created_at ON TABLE asset_folders TYPE datetime;
+    DEFINE FIELD IF NOT EXISTS created_by ON TABLE asset_folders TYPE string;
+
+    DEFINE INDEX IF NOT EXISTS asset_folders_path_unique
+        ON asset_folders FIELDS path UNIQUE;
+
+DEFINE TABLE IF NOT EXISTS assets SCHEMAFULL;
+    DEFINE FIELD IF NOT EXISTS original_filename ON TABLE assets TYPE string;
+    DEFINE FIELD IF NOT EXISTS storage_key ON TABLE assets TYPE string;
+    DEFINE FIELD IF NOT EXISTS mime_type ON TABLE assets TYPE string;
+    DEFINE FIELD IF NOT EXISTS size_bytes ON TABLE assets TYPE int;
+    DEFINE FIELD IF NOT EXISTS folder_id ON TABLE assets TYPE option<record<asset_folders>>;
+    DEFINE FIELD IF NOT EXISTS created_at ON TABLE assets TYPE datetime;
+    DEFINE FIELD IF NOT EXISTS created_by ON TABLE assets TYPE string;
+
+    DEFINE INDEX IF NOT EXISTS assets_storage_key_unique
+        ON assets FIELDS storage_key UNIQUE;
+    DEFINE INDEX IF NOT EXISTS assets_folder_id_index
+        ON assets FIELDS folder_id;
 "#;
 
 /// Apply pending database migrations.
@@ -212,6 +236,8 @@ pub async fn reset_local_database(datastore: &Datastore, session: &Session) -> R
              REMOVE TABLE IF EXISTS workflow_executions;
              REMOVE TABLE IF EXISTS api_keys;
              REMOVE TABLE IF EXISTS settings;
+             REMOVE TABLE IF EXISTS assets;
+             REMOVE TABLE IF EXISTS asset_folders;
              REMOVE TABLE IF EXISTS _migrations;",
             session,
             None,
