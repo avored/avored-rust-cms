@@ -86,6 +86,7 @@ fn normalize_form_value(
     }
 }
 
+#[cfg(target_arch = "wasm32")]
 fn record_form_data(entity: &EntityOption, record: &Value) -> HashMap<String, Value> {
     entity
         .attributes

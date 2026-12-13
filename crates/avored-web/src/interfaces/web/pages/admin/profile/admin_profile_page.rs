@@ -1,6 +1,7 @@
 use leptos::ev::SubmitEvent;
 use leptos::prelude::*;
 
+#[cfg(target_arch = "wasm32")]
 use crate::interfaces::web::protected_routes::AuthContext;
 
 #[cfg(target_arch = "wasm32")]
@@ -14,8 +15,11 @@ use gloo_storage::Storage;
 
 #[component]
 pub fn AdminProfilePage() -> impl IntoView {
+    #[cfg(target_arch = "wasm32")]
     let auth = use_context::<AuthContext>().expect("AuthContext should be provided");
+    #[cfg(target_arch = "wasm32")]
     let auth_token = auth.auth_token;
+    #[cfg(target_arch = "wasm32")]
     let logged_in_user = auth.logged_in_user;
     let active_tab = RwSignal::new("profile");
     let name = RwSignal::new(String::new());
