@@ -27,3 +27,9 @@ pub const API_KEYS_TABLE_NAME: &str = "api_keys";
 
 /// The name of the settings table in the database.
 pub const SETTINGS_TABLE_NAME: &str = "settings";
+
+/// The name of the asset metadata table in the database.
+pub const ASSETS_TABLE_NAME: &str = "assets";
+
+/// The name of the asset folders table in the database.
+pub const ASSET_FOLDERS_TABLE_NAME: &str = "asset_folders";

@@ -153,6 +153,7 @@ New contributors should start here:
    AVORED_DATABASE_NAMESPACE=avored
    AVORED_DATABASE_NAME=avored_cms
    AVORED_DATABASE_FOLDER_NAME=rocksdb://data/avored.db
+   AVORED_ASSET_STORAGE_DIR=data/uploads
    AVORED_PASSWORD_SALT=replace-with-a-random-secret
    AVORED_JWT_SECRET=replace-with-another-random-secret
    AVORED_CORS_ALLOWED_APP_URL=http://localhost:3000
@@ -183,6 +184,13 @@ New contributors should start here:
 6. Open [http://localhost:3000/setup](http://localhost:3000/setup) and create your administrator account. After setup, sign in at [http://localhost:3000/auth/login](http://localhost:3000/auth/login).
 
 The application uses embedded SurrealDB storage, so no separate database server is needed. It creates the database and applies schema migrations on startup. With the settings above, the database is stored at `data/avored.db`.
+
+Uploaded assets are stored outside the static web directories under
+`data/uploads` by default. Set `AVORED_ASSET_STORAGE_DIR` to change the storage
+root. Administrators can configure the maximum upload size (default 50 MiB) and
+allowed MIME types in the Assets tab of system settings. Asset folders may be
+nested; each folder has a single-segment name, and a folder must be empty before
+it can be deleted.
 
 ---
 

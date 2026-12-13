@@ -1,8 +1,12 @@
 use std::collections::HashMap;
 
 use crate::core::application::dtos::setting_dto::{
-    EmailSettingsDto, GeneralSettingsDto, SeoSettingsDto, SettingsGroupResponse,
+    AssetSettingsDto, EmailSettingsDto, GeneralSettingsDto, SeoSettingsDto, SettingsGroupResponse,
     UpdateSettingsPayload,
+};
+use crate::core::domain::entities::asset::{
+    is_valid_mime_allowlist, DEFAULT_ASSET_MAX_UPLOAD_SIZE_MIB, DEFAULT_ASSET_MIME_TYPES,
+    MAX_ASSET_UPLOAD_SIZE_MIB,
 };
 use crate::core::domain::entities::setting::StorableSetting;
 use crate::core::domain::repositories::setting_repository::SettingRepository;
@@ -79,10 +83,22 @@ impl<R: SettingRepository> SettingUseCase<R> {
                 .unwrap_or_else(|| "no-reply@avored.local".to_string()),
         };
 
+        let assets = AssetSettingsDto {
+            allowed_mime_types: map
+                .get("assets.allowed_mime_types")
+                .cloned()
+                .unwrap_or_else(|| DEFAULT_ASSET_MIME_TYPES.to_string()),
+            max_upload_size_mib: map
+                .get("assets.max_upload_size_mib")
+                .cloned()
+                .unwrap_or_else(|| DEFAULT_ASSET_MAX_UPLOAD_SIZE_MIB.to_string()),
+        };
+
         Ok(SettingsGroupResponse {
             general,
             seo,
             email,
+            assets,
         })
     }
 
@@ -90,6 +106,8 @@ impl<R: SettingRepository> SettingUseCase<R> {
         &self,
         payload: UpdateSettingsPayload,
     ) -> Result<SettingsGroupResponse> {
+        validate_asset_settings(&payload.assets)?;
+
         let entries = vec![
             ("general.site_name", payload.general.site_name, "general"),
             ("general.logo_url", payload.general.logo_url, "general"),
@@ -115,6 +133,16 @@ impl<R: SettingRepository> SettingUseCase<R> {
                 payload.email.default_reply_to,
                 "email",
             ),
+            (
+                "assets.allowed_mime_types",
+                payload.assets.allowed_mime_types,
+                "assets",
+            ),
+            (
+                "assets.max_upload_size_mib",
+                payload.assets.max_upload_size_mib,
+                "assets",
+            ),
         ];
 
         for (ident, val, grp) in entries {
@@ -129,4 +157,41 @@ impl<R: SettingRepository> SettingUseCase<R> {
 
         self.get_all_settings_grouped().await
     }
+}
+
+fn validate_asset_settings(settings: &AssetSettingsDto) -> Result<()> {
+    let max_size = settings
+        .max_upload_size_mib
+        .parse::<u64>()
+        .ok()
+        .filter(|value| (1..=MAX_ASSET_UPLOAD_SIZE_MIB).contains(value));
+    if max_size.is_none() {
+        return Err(crate::error::Error::BadRequest(
+            crate::core::domain::entities::ApiErrorResponse {
+                status: false,
+                errors: vec![crate::core::domain::entities::ErrorMessageResponse {
+                    key: "assets.max_upload_size_mib".to_string(),
+                    message: format!(
+                        "Maximum upload size must be between 1 and {MAX_ASSET_UPLOAD_SIZE_MIB} MiB."
+                    ),
+                }],
+                request_id: None,
+            },
+        ));
+    }
+
+    if !is_valid_mime_allowlist(&settings.allowed_mime_types) {
+        return Err(crate::error::Error::BadRequest(
+            crate::core::domain::entities::ApiErrorResponse {
+                status: false,
+                errors: vec![crate::core::domain::entities::ErrorMessageResponse {
+                    key: "assets.allowed_mime_types".to_string(),
+                    message: "Enter a comma-separated list of valid MIME types or type wildcards."
+                        .to_string(),
+                }],
+                request_id: None,
+            },
+        ));
+    }
+    Ok(())
 }

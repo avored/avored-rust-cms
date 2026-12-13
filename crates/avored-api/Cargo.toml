@@ -29,7 +29,7 @@ sha2 = { version = "0.11.1", optional = true }
 surrealdb = { version = "3.3.5", features = ["kv-rocksdb", "kv-mem"], optional = true }
 surrealdb-core = { version = "3.3.5", optional = true }
 surrealdb-rpc = { version = "3.3.5", optional = true }
-tokio = { version = "1", features = ["rt-multi-thread", "net"], optional = true }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "fs", "io-util"], optional = true }
 tower = { version = "0.5.2", optional = true }
 tower-http = { version = "0.7.0", features = ["fs", "cors", "trace"], optional = true }
 tracing = { version = "0.1.41", optional = true }

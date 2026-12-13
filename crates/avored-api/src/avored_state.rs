@@ -5,16 +5,17 @@ use leptos::config::LeptosOptions;
 
 use crate::{
     core::application::use_cases::{
-        ApiKeyUseCase, AuthUseCase, EmailTemplateUseCase, EntityUseCase, MiscUseCase,
+        ApiKeyUseCase, AssetUseCase, AuthUseCase, EmailTemplateUseCase, EntityUseCase, MiscUseCase,
         SettingUseCase, WorkflowUseCase,
     },
     infrastructure::persistence::{
-        api_key_repository::ApiKeyRepositoryImpl,
+        api_key_repository::ApiKeyRepositoryImpl, asset_repository::AssetRepositoryImpl,
         email_template_repository::EmailTemplateRepositoryImpl,
         entity_repository::EntityRepositoryImpl, misc_repository::MiscRepositoryImpl,
         setting_repository::SettingRepositoryImpl, workflow_repository::WorkflowRepositoryImpl,
         AuthRepositoryImpl,
     },
+    infrastructure::storage::{AssetStorage, LocalAssetStorage},
     infrastructure::workflow_dispatcher::{HttpWebhookExecutor, WorkflowDispatcher},
     providers::{
         avored_config_provider::AvoRedConfigProvider,
@@ -42,6 +43,10 @@ pub struct AppState {
     pub api_key_use_case: ApiKeyUseCase<ApiKeyRepositoryImpl>,
 
     pub setting_use_case: SettingUseCase<SettingRepositoryImpl>,
+
+    pub asset_use_case: AssetUseCase<AssetRepositoryImpl>,
+
+    pub asset_storage: Arc<dyn AssetStorage>,
 
     /// Database provider for `AvoRed` (SurrealDB).
     pub database_provider: Arc<AvoRedDatabaseProvider>,
@@ -86,6 +91,9 @@ impl AppState {
 
         let setting_repository = SettingRepositoryImpl::new(avored_database_provider.clone());
         let setting_use_case = SettingUseCase::new(setting_repository);
+        let asset_repository = AssetRepositoryImpl::new(avored_database_provider.clone());
+        let asset_use_case = AssetUseCase::new(asset_repository);
+        let asset_storage = Arc::new(LocalAssetStorage::new(&config.asset_storage_dir).await?);
 
         Ok(Self {
             leptos_options,
@@ -99,6 +107,8 @@ impl AppState {
             workflow_dispatcher,
             api_key_use_case,
             setting_use_case,
+            asset_use_case,
+            asset_storage,
         })
     }
 }
@@ -124,6 +134,15 @@ pub async fn test_avored_state() -> AppState {
     let api_key_use_case = ApiKeyUseCase::new(api_key_repository);
     let setting_repository = SettingRepositoryImpl::new(database_provider.clone());
     let setting_use_case = SettingUseCase::new(setting_repository);
+    let asset_repository = AssetRepositoryImpl::new(database_provider.clone());
+    let asset_use_case = AssetUseCase::new(asset_repository);
+    let asset_storage_dir =
+        std::env::temp_dir().join(format!("avored-asset-tests-{}", uuid::Uuid::new_v4()));
+    let asset_storage = Arc::new(
+        LocalAssetStorage::new(&asset_storage_dir)
+            .await
+            .expect("test asset storage should initialize"),
+    );
 
     AppState {
         leptos_options: leptos::config::LeptosOptions::builder()
@@ -137,6 +156,8 @@ pub async fn test_avored_state() -> AppState {
         workflow_dispatcher,
         api_key_use_case,
         setting_use_case,
+        asset_use_case,
+        asset_storage,
         database_provider,
         config: Arc::new(AvoRedConfigProvider {
             database_folder: "mem://".to_string(),
@@ -145,6 +166,7 @@ pub async fn test_avored_state() -> AppState {
             password_salt: "test-salt".to_string(),
             jwt_secret_key: String::new(),
             cors_allowed_app_url: vec![],
+            asset_storage_dir: asset_storage_dir.to_string_lossy().to_string(),
         }),
     }
 }

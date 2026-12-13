@@ -20,6 +20,9 @@ pub use api_key_repository::ApiKeyRepositoryImpl;
 pub mod setting_repository;
 pub use setting_repository::SettingRepositoryImpl;
 
+pub mod asset_repository;
+pub use asset_repository::AssetRepositoryImpl;
+
 pub use crate::core::domain::extensions::RecordIdExtension;
 
 use surrealdb::types::{Object, Value};

@@ -17,3 +17,5 @@ pub mod api_key;
 pub mod setting;
 
 pub mod health;
+
+pub mod asset;
