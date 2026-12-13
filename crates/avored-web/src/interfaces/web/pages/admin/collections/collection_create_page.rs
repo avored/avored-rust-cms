@@ -5,13 +5,20 @@ use std::collections::HashMap;
 
 use crate::interfaces::web::components::{CollectionRecordFields, Icon, IconName};
 use crate::interfaces::web::pages::admin::entity::entity_types::{
-    DataType, EntityOption, FieldType,
+    EntityOption,
 };
+
+#[cfg(target_arch = "wasm32")]
+use crate::interfaces::web::pages::admin::entity::entity_types::{
+    DataType, FieldType,
+};
+
 use crate::interfaces::web::protected_routes::AuthContext;
 
 #[cfg(target_arch = "wasm32")]
 use crate::interfaces::web::api::{CollectionApiClient, EntityApiClient};
 
+#[cfg(target_arch = "wasm32")]
 fn default_form_data(entity: &EntityOption) -> HashMap<String, Value> {
     entity
         .attributes
