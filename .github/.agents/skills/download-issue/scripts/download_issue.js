@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 /**
- * Download a GitHub issue and save it as Markdown in docs/{issuetype}/{short-issue-title}/ticket.md
+ * Download a GitHub issue and save it as Markdown in docs/tasks/{issue-number}-{short-issue-title}/ticket.md
  * Supports GitHub CLI (gh) if authenticated, with seamless fallback to public GitHub REST API.
  */
 
-const { execSync } = require('child_process');
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function getGitRemoteRepo() {
   try {
@@ -132,8 +135,9 @@ async function fetchIssueApi(repo, issueNumber) {
 }
 
 function slugify(text) {
-  // Remove prefix tags like [Feature], [Bug], feat(admin): etc.
-  let cleaned = text.replace(/^\[[^\]]+\]\s*/, '');
+  // Remove prefix tags like [NP-001] [Feature], [Bug], feat(admin): etc.
+  let cleaned = text.replace(/^(?:\[[^\]]+\]\s*)+/, '');
+  cleaned = cleaned.replace(/^\s*:\s*/, '');
   cleaned = cleaned.replace(/^[a-zA-Z0-9_\-()]+\s*:\s*/, '');
   // Remove non-alphanumeric characters (keep hyphens and spaces)
   cleaned = cleaned.replace(/[^\w\s-]/g, '').trim().toLowerCase();
@@ -227,7 +231,7 @@ function parseCliArgs() {
     issue: null,
     repo: null,
     type: null,
-    outDir: 'docs',
+    outDir: 'docs/tasks',
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -270,10 +274,10 @@ async function main() {
 
     const issuetype = determineIssueType(issue.labels, issue.title, options.type);
     const slug = slugify(issue.title);
-    const folderName = slug;
+    const folderName = `${issue.number}-${slug}`;
     const filename = 'ticket.md';
 
-    const targetDir = path.join(process.cwd(), options.outDir, issuetype, folderName);
+    const targetDir = path.join(process.cwd(), options.outDir, folderName);
     fs.mkdirSync(targetDir, { recursive: true });
     const targetPath = path.join(targetDir, filename);
 
@@ -287,8 +291,8 @@ async function main() {
   }
 }
 
-if (require.main === module) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main();
 }
 
-module.exports = { generateMarkdown };
+export { generateMarkdown };

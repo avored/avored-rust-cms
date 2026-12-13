@@ -2,19 +2,19 @@
 name: download-issue
 description: >-
   Downloads a GitHub issue by issue number or URL and generates a structured Markdown file
-  in docs/{issuetype}/{short-issue-title}/ticket.md. Activate this skill whenever the user asks
+  in docs/tasks/{issue-number}-{short-issue-title}/ticket.md. Activate this skill whenever the user asks
   to download, fetch, import, or sync a GitHub issue or ticket into the repository docs.
 ---
 
 # Skill: Download GitHub Issue to Markdown
 
 ## Description
-Downloads a GitHub issue (using `gh` CLI or GitHub REST API) and creates a formatted Markdown file located at `docs/{issuetype}/{short-issue-title}/ticket.md`.
+Downloads a GitHub issue (using `gh` CLI or GitHub REST API) and creates a formatted Markdown file located at `docs/tasks/{issue-number}-{short-issue-title}/ticket.md`.
 
 ## Triggers & Intent
 Activate this skill when:
 - The user asks to download, fetch, or import a GitHub issue (e.g., `"download issue"`, `"download github issue"`, `"download issue #356"`, `"fetch ticket"`).
-- The user wants an issue converted into documentation under `docs/{issuetype}/` for planning, implementation, or record-keeping.
+- The user wants an issue converted into a task ticket under `docs/tasks/` for planning, implementation, or record-keeping.
 
 ---
 
@@ -44,8 +44,8 @@ The script formats the ticket with [`templates/ticket-template.md`](./templates/
 
 #### Supported Options:
 - `--repo <owner/repo>`: Specify a different GitHub repository.
-- `--type <type>`: Override the issue type directory (e.g., `features`, `bugs`, `improvements`, `epics`, `tech-debt`).
-- `--out-dir <dir>`: Base documentation output folder (defaults to `docs`).
+- `--type <type>`: Override the issue type recorded in the ticket metadata (e.g., `features`, `bugs`, `improvements`, `epics`, `tech-debt`).
+- `--out-dir <dir>`: Base output folder (defaults to `docs/tasks`).
 
 #### Examples:
 ```bash
@@ -60,6 +60,6 @@ node .agents/skills/download-issue/scripts/download_issue.js https://github.com/
 ```
 
 ### Step 4: Verify and Present Output
-1. Verify that the file was created in `docs/{issuetype}/{short-issue-title}/ticket.md`.
+1. Verify that the file was created in `docs/tasks/{issue-number}-{short-issue-title}/ticket.md`.
 2. Inspect the generated file to confirm its metadata follows the template and its description preserves the issue body.
 3. Provide the user with a clickable Markdown link to the generated document.
