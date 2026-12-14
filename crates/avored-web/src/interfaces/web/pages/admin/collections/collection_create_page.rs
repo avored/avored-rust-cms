@@ -38,6 +38,24 @@ fn default_form_data(entity: &EntityOption) -> HashMap<String, Value> {
         .collect()
 }
 
+#[cfg(target_arch = "wasm32")]
+fn redirect_to_collections(entity_id: &str, error: RwSignal<Option<String>>) {
+    let url = format!("/admin/collections?entity_id={entity_id}");
+    match web_sys::window() {
+        Some(window) => {
+            if let Err(message) = window.location().set_href(&url) {
+                error.set(Some(format!(
+                    "Record created, but navigation failed: {message:?}"
+                )));
+            }
+        }
+        None => error.set(Some(
+            "Record created, but the browser window is unavailable.".to_string(),
+        )),
+    }
+}
+
+
 fn start_load_create_entity(
     entity_id: String,
     token: String,
@@ -142,23 +160,6 @@ fn start_create_collection(
 
     #[cfg(not(target_arch = "wasm32"))]
     let _ = (entity_id, token, form_data, submitting, error);
-}
-
-#[cfg(target_arch = "wasm32")]
-fn redirect_to_collections(entity_id: &str, error: RwSignal<Option<String>>) {
-    let url = format!("/admin/collections?entity_id={entity_id}");
-    match web_sys::window() {
-        Some(window) => {
-            if let Err(message) = window.location().set_href(&url) {
-                error.set(Some(format!(
-                    "Record created, but navigation failed: {message:?}"
-                )));
-            }
-        }
-        None => error.set(Some(
-            "Record created, but the browser window is unavailable.".to_string(),
-        )),
-    }
 }
 
 #[component]
