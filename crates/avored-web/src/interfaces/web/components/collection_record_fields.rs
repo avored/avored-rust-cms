@@ -85,7 +85,8 @@ pub fn CollectionRecordFields(
                     let field_id = format!("field-{identifier}");
                     let is_wide = field_type == FieldType::Textarea;
 
-                    let input = if field_type == FieldType::Select && !options.is_empty() {
+                    let field_control = match (field_type, data_type) {
+                        (FieldType::Select, _) if !options.is_empty() => {
                         let value_identifier = identifier.clone();
                         let event_identifier = identifier.clone();
                         view! {
@@ -105,7 +106,9 @@ pub fn CollectionRecordFields(
                             </select>
                         }
                         .into_any()
-                    } else if field_type == FieldType::Textarea {
+                    }
+                    // TEXT area
+                    (FieldType::Textarea, _) => {
                         let value_identifier = identifier.clone();
                         let event_identifier = identifier.clone();
                         view! {
@@ -121,7 +124,9 @@ pub fn CollectionRecordFields(
                             ></textarea>
                         }
                         .into_any()
-                    } else if field_type == FieldType::Checkbox {
+                    }
+                    // CHECKBOX
+                    (FieldType::Checkbox, _) => {
                         let checked_identifier = identifier.clone();
                         let event_identifier = identifier.clone();
                         let checkbox_name = name.clone();
@@ -153,7 +158,9 @@ pub fn CollectionRecordFields(
                             </label>
                         }
                         .into_any()
-                    } else if field_type == FieldType::Number || data_type == DataType::Integer {
+                    }
+                    // NUMBER or INTEGER
+                    (FieldType::Number, _) | (_, DataType::Integer) => {
                         let value_identifier = identifier.clone();
                         let event_identifier = identifier.clone();
                         view! {
@@ -174,7 +181,9 @@ pub fn CollectionRecordFields(
                             />
                         }
                         .into_any()
-                    } else if field_type == FieldType::Date || data_type == DataType::Date {
+                    }
+                    // DATE
+                    (FieldType::Date, _) | (_, DataType::Date) => {
                         let value_identifier = identifier.clone();
                         let event_identifier = identifier.clone();
                         view! {
@@ -190,7 +199,8 @@ pub fn CollectionRecordFields(
                             />
                         }
                         .into_any()
-                    } else {
+                    }
+                    _ => {
                         let value_identifier = identifier.clone();
                         let event_identifier = identifier.clone();
                         view! {
@@ -206,6 +216,7 @@ pub fn CollectionRecordFields(
                             />
                         }
                         .into_any()
+                    }
                     };
 
                     view! {
@@ -222,7 +233,7 @@ pub fn CollectionRecordFields(
                             >
                                 {name}
                             </label>
-                            {input}
+                            {field_control}
                         </div>
                     }
                 }
